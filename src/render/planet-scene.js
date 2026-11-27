@@ -647,7 +647,7 @@ export function createPlanetScene({ THREE, canvas, display, random, planet: preb
   }
 
   // ---- Per-frame state
-  let lastCloudSort = -1, slowFrames = 0, quality = 1, frameId = null, last = null, spin = 0, cloudSpin = 0, clock = 0, disposed = false, sizeKey = '', framing = { y: 0, z: 0 };
+  let lastCloudSort = -1, slowFrames = 0, fastFrames = 0, drops = 0, recoverAfter = 0, quality = 1, frameId = null, last = null, spin = 0, cloudSpin = 0, clock = 0, disposed = false, sizeKey = '', framing = { y: 0, z: 0 };
   const stats = { limb: 0, deckClouds: 0, tallestCity: 0, ink: 0, lunaPixels: 0, paintedMaps: [] };
   const scratch = new THREE.Vector3(), scratch2 = new THREE.Vector3();
 
@@ -996,6 +996,9 @@ export function createPlanetScene({ THREE, canvas, display, random, planet: preb
   // PERF: it engages only after SLOW_STREAK slow gaps in a row. A single long frame (the first draw compiling
   // shaders, a menu transition) used to rest the planet for six times that frame, freezing the menu for ~2 s.
   const SLOW_FRAME_MS = 100, RESTING = 6, SLOW_STREAK = 3;
+  // Resolution steps: QUALITY_STEP per drop, at most MAX_DROPS (0.6 of full); a frame under FAST_DT seconds counts toward recovery, and the
+  // first step back up needs RECOVER_FRAMES of them in a row (about three seconds at 60 Hz), later ones at most RECOVER_CAP times that.
+  const QUALITY_STEP = 0.2, MAX_DROPS = 2, FAST_DT = 1 / 45, RECOVER_FRAMES = 180, RECOVER_CAP = 4;
   let restUntil = 0, rested = false, slowGaps = 0, warming = false;
 
   function frame(now) {
@@ -1006,8 +1009,14 @@ export function createPlanetScene({ THREE, canvas, display, random, planet: preb
     rested = false;
     const dt = last === null ? 0 : Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
-    slowFrames = dt > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
-    if (slowFrames > 45 && quality > 0.6) { quality -= 0.2; slowFrames = 0; sizeKey = ''; } // a struggling machine draws fewer pixels rather than stutter
+    // A hidden page's frames are throttled by the browser, not slow: they say nothing about this machine.
+    slowFrames = dt > 1 / 40 && !win.document?.hidden ? slowFrames + 1 : Math.max(0, slowFrames - 2);
+    fastFrames = dt > 0 && dt < FAST_DT ? fastFrames + 1 : 0;
+    // A struggling machine draws fewer pixels rather than stutter, down to 0.6 of full resolution. Once frames are quick again for a while it
+    // steps back up, so a passing hitch (a busy moment, a throttled background tab) does not leave the planet blurry; each recovery doubles
+    // the wait before the next, up to RECOVER_CAP times the first, so a machine on the edge settles instead of flickering between resolutions.
+    if (slowFrames > 45 && drops < MAX_DROPS) { drops++; slowFrames = fastFrames = 0; quality = 1 - QUALITY_STEP * drops; sizeKey = ''; }
+    else if (drops > 0 && fastFrames > (recoverAfter ||= RECOVER_FRAMES)) { drops--; recoverAfter = Math.min(recoverAfter * 2, RECOVER_FRAMES * RECOVER_CAP); slowFrames = fastFrames = 0; quality = 1 - QUALITY_STEP * drops; sizeKey = ''; }
     step(dt);
     if (gap > 0) slowGaps = gap > SLOW_FRAME_MS ? slowGaps + 1 : 0; // a frame just after a rest measures nothing and keeps the streak
     restUntil = slowGaps >= SLOW_STREAK ? now + gap * RESTING : 0;
