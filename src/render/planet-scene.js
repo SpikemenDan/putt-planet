@@ -993,8 +993,10 @@ export function createPlanetScene({ THREE, canvas, display, random, planet: preb
   // machine), rest for RESTING times that gap before drawing again so input, timers and other pages still
   // get the main thread. The gap, not the time inside step(), is measured because the GPU work finishes
   // after step() returns. A real GPU never comes near the budget, so this never engages there.
-  const SLOW_FRAME_MS = 100, RESTING = 6;
-  let restUntil = 0, rested = false;
+  // PERF: it engages only after SLOW_STREAK slow gaps in a row. A single long frame (the first draw compiling
+  // shaders, a menu transition) used to rest the planet for six times that frame, freezing the menu for ~2 s.
+  const SLOW_FRAME_MS = 100, RESTING = 6, SLOW_STREAK = 3;
+  let restUntil = 0, rested = false, slowGaps = 0, warming = false;
 
   function frame(now) {
     frameId = null;
@@ -1007,16 +1009,22 @@ export function createPlanetScene({ THREE, canvas, display, random, planet: preb
     slowFrames = dt > 1 / 40 ? slowFrames + 1 : Math.max(0, slowFrames - 2);
     if (slowFrames > 45 && quality > 0.6) { quality -= 0.2; slowFrames = 0; sizeKey = ''; } // a struggling machine draws fewer pixels rather than stutter
     step(dt);
-    restUntil = gap > SLOW_FRAME_MS ? now + gap * RESTING : 0;
+    if (gap > 0) slowGaps = gap > SLOW_FRAME_MS ? slowGaps + 1 : 0; // a frame just after a rest measures nothing and keeps the streak
+    restUntil = slowGaps >= SLOW_STREAK ? now + gap * RESTING : 0;
     frameId = win.requestAnimationFrame(frame);
   }
 
   return {
     /** Draws the first frame and, unless motion is reduced, starts the animation loop. */
     start() {
-      if (disposed || frameId !== null) return;
+      if (disposed || frameId !== null || warming) return;
       if (reducedMotion || !win?.requestAnimationFrame) { draw(); win?.addEventListener?.('resize', draw); return; }
-      frameId = win.requestAnimationFrame(frame);
+      // PERF: compile the shaders in parallel first (KHR_parallel_shader_compile) so the first frame does not stall
+      // the page for ~300 ms; the CSS sky shows meanwhile. Renderers without compileAsync start at once.
+      const begin = () => { warming = false; if (!disposed && frameId === null) frameId = win.requestAnimationFrame(frame); };
+      if (typeof renderer.compileAsync !== 'function') { begin(); return; }
+      warming = true;
+      Promise.resolve().then(() => renderer.compileAsync(scene, camera)).catch(() => {}).then(begin);
     },
     step,
     /**
