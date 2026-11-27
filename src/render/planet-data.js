@@ -91,23 +91,28 @@ function heightsFromReference() {
   return out;
 }
 
-/** Wrapping box blur of a TEX_W by TEX_H field (two separable passes). */
+/** Wrapping box blur of a TEX_W by TEX_H field (two separable passes). The wrap and clamp indices are looked up, and the vertical pass runs
+ *  row by row with one running sum per column (PERF): each column still adds and subtracts the same values in the same order. */
 export function blur(field, radius) {
   const out = new Float32Array(field.length), tmp = new Float32Array(field.length), size = radius * 2 + 1;
+  const ahead = new Int32Array(TEX_W), behind = new Int32Array(TEX_W);
+  for (let x = 0; x < TEX_W; x++) { ahead[x] = (x + radius + 1) % TEX_W; behind[x] = (x - radius + TEX_W) % TEX_W; }
   for (let y = 0; y < TEX_H; y++) {
+    const row = y * TEX_W;
     let sum = 0;
-    for (let k = -radius; k <= radius; k++) sum += field[y * TEX_W + ((k + TEX_W) % TEX_W)];
+    for (let k = -radius; k <= radius; k++) sum += field[row + ((k + TEX_W) % TEX_W)];
     for (let x = 0; x < TEX_W; x++) {
-      tmp[y * TEX_W + x] = sum / size;
-      sum += field[y * TEX_W + ((x + radius + 1) % TEX_W)] - field[y * TEX_W + ((x - radius + TEX_W) % TEX_W)];
+      tmp[row + x] = sum / size;
+      sum += field[row + ahead[x]] - field[row + behind[x]];
     }
   }
-  for (let x = 0; x < TEX_W; x++) {
-    let sum = 0;
-    for (let k = -radius; k <= radius; k++) sum += tmp[Math.min(TEX_H - 1, Math.max(0, k)) * TEX_W + x];
-    for (let y = 0; y < TEX_H; y++) {
-      out[y * TEX_W + x] = sum / size;
-      sum += tmp[Math.min(TEX_H - 1, y + radius + 1) * TEX_W + x] - tmp[Math.max(0, y - radius) * TEX_W + x];
+  const sums = new Float64Array(TEX_W);
+  for (let k = -radius; k <= radius; k++) { const row = Math.min(TEX_H - 1, Math.max(0, k)) * TEX_W; for (let x = 0; x < TEX_W; x++) sums[x] += tmp[row + x]; }
+  for (let y = 0; y < TEX_H; y++) {
+    const row = y * TEX_W, add = Math.min(TEX_H - 1, y + radius + 1) * TEX_W, drop = Math.max(0, y - radius) * TEX_W;
+    for (let x = 0; x < TEX_W; x++) {
+      out[row + x] = sums[x] / size;
+      sums[x] += tmp[add + x] - tmp[drop + x];
     }
   }
   return out;
@@ -346,7 +351,8 @@ export function regionFootprints(planet) {
       const c = Math.floor((0.5 - m.lat / 180) * TEX_H) * TEX_W + Math.floor(((m.u % 1) + 1) % 1 * TEX_W);
       for (let d = -3; d <= 3; d++) for (let e = -3; e <= 3; e++) { const i = c + d * TEX_W + e; if (planet.land[i] >= SEA && !mask[i]) { mask[i] = 1; stack.push(i); } }
     }
-    while (stack.length) { const i = stack.pop(); for (const j of [i - 1, i + 1, i - TEX_W, i + TEX_W]) if (j >= 0 && j < n && !mask[j] && open(j)) { mask[j] = 1; stack.push(j); } }
+    const visit = j => { if (j >= 0 && j < n && !mask[j] && open(j)) { mask[j] = 1; stack.push(j); } };
+    while (stack.length) { const i = stack.pop(); visit(i - 1); visit(i + 1); visit(i - TEX_W); visit(i + TEX_W); }
     const soft = blur(blur(mask, 2), 2), texture = new Uint8Array(n * 4);
     let minLat = 90, maxLat = -90, minU = 1, maxU = 0, su = 0, sl = 0, count = 0;
     for (let i = 0; i < n; i++) {

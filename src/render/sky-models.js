@@ -8,23 +8,47 @@
  * randomness are injected.
  */
 
+/** The backing array of a plain, unnormalised 3-wide attribute, read directly; null means go through getX. */
+const plain = a => (!a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === 3 ? a.array : null);
+
 /** One geometry from many parts [{ geometry, color, at? }], `at` a Matrix4, `color` a hex or THREE.Color (omit it to keep the part's own colours). */
 export function mergeParts(THREE, parts) {
-  const positions = [], normals = [], colors = [];
+  // Written straight into preallocated arrays (PERF): the scenes build hundreds of parts while a screen opens, and the earlier
+  // toNonIndexed copy plus growing number arrays cost a long frame. The arithmetic matches BufferGeometry.applyMatrix4 step for
+  // step (position: Matrix4 with the w divide; normal: normal matrix, then normalize), so every float comes out the same.
+  let total = 0;
+  for (const { geometry } of parts) total += geometry.index ? geometry.index.count : geometry.attributes.position.count;
+  const positions = new Float32Array(total * 3), normals = new Float32Array(total * 3), colors = new Float32Array(total * 3);
+  const normalMatrix = new THREE.Matrix3();
+  let o = 0;
   for (const { geometry, color, at } of parts) {
-    const flat = geometry.index ? geometry.toNonIndexed() : geometry;
-    if (at) flat.applyMatrix4(at);
-    const c = color === undefined ? null : new THREE.Color(color), own = flat.attributes.color, p = flat.attributes.position, n = flat.attributes.normal;
-    for (let i = 0; i < p.count; i++) {
-      positions.push(p.getX(i), p.getY(i), p.getZ(i));
-      normals.push(n.getX(i), n.getY(i), n.getZ(i));
-      if (c) colors.push(c.r, c.g, c.b); else colors.push(own.getX(i), own.getY(i), own.getZ(i));
+    const index = geometry.index, p = geometry.attributes.position, n = geometry.attributes.normal, own = geometry.attributes.color;
+    const count = index ? index.count : p.count;
+    const ix = index ? index.array : null, pa = plain(p), na = plain(n), oa = own && plain(own);
+    const c = color === undefined ? null : new THREE.Color(color);
+    const e = at ? at.elements : null, m = at ? normalMatrix.getNormalMatrix(at).elements : null;
+    for (let k = 0; k < count; k++, o += 3) {
+      const i = ix ? ix[k] : k, i3 = i * 3;
+      let x, y, z, nx, ny, nz;
+      if (pa) { x = pa[i3]; y = pa[i3 + 1]; z = pa[i3 + 2]; } else { x = p.getX(i); y = p.getY(i); z = p.getZ(i); }
+      if (na) { nx = na[i3]; ny = na[i3 + 1]; nz = na[i3 + 2]; } else { nx = n.getX(i); ny = n.getY(i); nz = n.getZ(i); }
+      if (e) {
+        const w = 1 / (e[3] * x + e[7] * y + e[11] * z + e[15]);
+        const px = (e[0] * x + e[4] * y + e[8] * z + e[12]) * w, py = (e[1] * x + e[5] * y + e[9] * z + e[13]) * w, pz = (e[2] * x + e[6] * y + e[10] * z + e[14]) * w;
+        x = px; y = py; z = pz;
+        const ax = m[0] * nx + m[3] * ny + m[6] * nz, ay = m[1] * nx + m[4] * ny + m[7] * nz, az = m[2] * nx + m[5] * ny + m[8] * nz;
+        const s = 1 / (Math.sqrt(ax * ax + ay * ay + az * az) || 1);
+        nx = ax * s; ny = ay * s; nz = az * s;
+      }
+      positions[o] = x; positions[o + 1] = y; positions[o + 2] = z;
+      normals[o] = nx; normals[o + 1] = ny; normals[o + 2] = nz;
+      if (c) { colors[o] = c.r; colors[o + 1] = c.g; colors[o + 2] = c.b; } else if (oa) { colors[o] = oa[i3]; colors[o + 1] = oa[i3 + 1]; colors[o + 2] = oa[i3 + 2]; } else { colors[o] = own.getX(i); colors[o + 1] = own.getY(i); colors[o + 2] = own.getZ(i); }
     }
   }
   const merged = new THREE.BufferGeometry();
-  merged.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  merged.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
-  merged.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
+  merged.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  merged.setAttribute('normal', new THREE.BufferAttribute(normals, 3));
+  merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   return merged;
 }
 
