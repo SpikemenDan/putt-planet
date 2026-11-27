@@ -90,6 +90,8 @@ Units and the restart rule are the only things written by hand (`config-meta.js`
 
 The Ares and Luna atmosphere (VIS-E #166) at the `environment.*` defaults above was tried in the local `?world` preview and approved by the owner on 2026-11-13 ("Looks good"). The Dust Storm (Ares), Snow (Frost Hollow) and Solar Wind (Luna) power-up looks were approved the same day. The Luna Solar Bolt was approved from a mockup of its colours and shape the same day; a live two-player check remains.
 
+The atlas and level select look (painted Gaia map, course flags, arced flights, region title card, card animations) at the `atlas.*` defaults above was tried in the local preview and approved by the owner on 2026-11-26 ("Looks good").
+
 The traceability view (units, live notes, readers, the differences list and the read-only simulation section) was tried in the local preview and approved by the owner on 2026-11-03.
 
 History: the first defaults (length 180, widths 1.3/3.6, head 8) were the pre-panel look. The owner found that arrow too narrow and far too long, so the defaults became length 100 and widths 2.6/7, head 14 (tried in the tuning panel and approved by the owner on 2026-11-02).
