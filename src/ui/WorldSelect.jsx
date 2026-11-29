@@ -27,7 +27,9 @@ export function spreadPins(sites, width, height, top = 96) {
  * selection as the plain list. Only courses in `cards` appear. Renders nothing and calls `onUnavailable` if WebGL is missing.
  */
 export function WorldSelect({ cards, onPick, onUnavailable, children }) {
-  const { createAtlasScene } = useUiContext();
+  const { createAtlasScene, display } = useUiContext();
+  const displayRef = useRef(display);
+  displayRef.current = display;
   const canvasRef = useRef(null), sceneRef = useRef(null), regionRefs = useRef({}), courseRefs = useRef({}), lineRefs = useRef({}), backRef = useRef(null), followRef = useRef(null), spotsRef = useRef({}), openRef = useRef(null), comeBack = useRef(null);
   const [open, setOpen] = useState(null), [settled, setSettled] = useState(false), [hover, setHover] = useState(null), [ready, setReady] = useState(false);
   openRef.current = open;
@@ -57,7 +59,7 @@ export function WorldSelect({ cards, onPick, onUnavailable, children }) {
       });
     };
     const build = () => {
-      try { scene = createAtlasScene?.({ canvas, random: Math.random, reducedMotion, win }); } catch { scene = null; }
+      try { scene = createAtlasScene?.({ canvas, random: Math.random, reducedMotion, win, ...(displayRef.current ? { display: displayRef.current } : {}) }); } catch { scene = null; }
       if (!scene) { // the menu planet may still be letting go of the graphics card: try again briefly where WebGL exists
         if (win.WebGL2RenderingContext && ++tries < 5) retry = setTimeout(build, 400); else onUnavailable?.();
         return;
@@ -69,7 +71,9 @@ export function WorldSelect({ cards, onPick, onUnavailable, children }) {
       scene.start();
       setReady(true);
     };
-    build();
+    // Built a task later, as the menu planet is: dispose() gives the canvas's context up at once (browsers cap live contexts), so a
+    // scene built and torn down in the same task, as StrictMode's double effect does in development, would leave the next build a dead canvas.
+    retry = setTimeout(build, 0);
     return () => { clearTimeout(retry); sceneRef.current = null; scene?.dispose(); };
   }, [createAtlasScene, onUnavailable]);
 
@@ -105,7 +109,7 @@ export function WorldSelect({ cards, onPick, onUnavailable, children }) {
     light(null);
     setSettled(false); setOpen(id);
     try {
-      await scene.openRegion(id);
+      await scene.openRegion(id, pinsOf[id].map(p => p.site)); // a flag on each course this mode offers
       if (openRef.current !== id) return;
       placeCourses(id);
       scene.step(0);
@@ -128,6 +132,7 @@ export function WorldSelect({ cards, onPick, onUnavailable, children }) {
     } catch (error) { console.error('World select: could not return to the world view', error); }
     regionRefs.current[from]?.focus();
   };
+  const stagger = Math.round((display?.atlas?.stagger ?? 0.07) * 1000), region = open && GAIA_REGIONS.find(r => r.id === open);
   const canvasHover = e => { if (e.pointerType === 'touch' || open) return; const id = sceneRef.current?.hit(e.nativeEvent.offsetX, e.nativeEvent.offsetY); const usable = id && pinsOf[id]?.length ? id : null; if (usable !== hover) light(usable); };
   const canvasClick = e => { if (open) return; const id = sceneRef.current?.hit(e.nativeEvent.offsetX, e.nativeEvent.offsetY); if (id) openRegion(id).catch(error => console.error('World select: region click failed', error)); };
 
@@ -135,22 +140,23 @@ export function WorldSelect({ cards, onPick, onUnavailable, children }) {
     <div className={styles.stage} data-ui="world-select" data-view={open ?? 'world'} data-settled={settled || undefined}>
       <canvas ref={canvasRef} className={styles.canvas} aria-hidden="true" data-ui="atlas-canvas" onPointerMove={canvasHover} onPointerLeave={() => !open && light(null)} onClick={canvasClick} style={{ cursor: hover ? 'pointer' : 'default' }} />
       <div className={styles.layer} hidden={!ready}>
-        {!open && GAIA_REGIONS.map(r => {
+        {!open && GAIA_REGIONS.map((r, k) => {
           const count = pinsOf[r.id].length; // a mode may offer only some courses; the region still reads on the map
           return (
-            <button key={r.id} type="button" disabled={!count} ref={el => { regionRefs.current[r.id] = el; }} className={`${styles.region}${hover === r.id ? ' ' + styles.lit : ''}`} data-region={r.id} data-maps={pinsOf[r.id].map(p => p.index).join(' ')}
+            <button key={r.id} type="button" disabled={!count} ref={el => { regionRefs.current[r.id] = el; }} className={`${styles.region}${hover === r.id ? ' ' + styles.lit : ''}`} style={{ '--pop': k * stagger + 'ms' }} data-region={r.id} data-maps={pinsOf[r.id].map(p => p.index).join(' ')}
               onPointerEnter={e => count && e.pointerType !== 'touch' && light(r.id)} onPointerLeave={e => e.pointerType !== 'touch' && light(null)} onFocus={() => light(r.id)} onBlur={() => light(null)} onClick={() => openRegion(r.id)}>
-              {r.name}
+              <span className={styles.pop}>{r.name}{count > 0 && <em aria-hidden="true">{count}</em>}</span>
             </button>
           );
         })}
         {open && settled && <svg className={styles.lines} aria-hidden="true">{pinsOf[open].map(p => <line key={p.index} ref={el => { lineRefs.current[p.index] = el; }} />)}</svg>}
         {open && settled && pinsOf[open].map((p, k) => (
-          <button key={p.index} type="button" ref={el => { courseRefs.current[p.index] = el; }} className={`${styles.course}${p.card.selected ? ' ' + styles.picked : ''}`} style={{ animationDelay: k * 70 + 'ms' }}
+          <button key={p.index} type="button" ref={el => { courseRefs.current[p.index] = el; }} className={`${styles.course}${p.card.selected ? ' ' + styles.picked : ''}`} style={{ animationDelay: k * stagger + 'ms' }}
             data-v={p.card.votes} data-map={p.index} aria-pressed={p.card.selected} onClick={() => onPick(p.index)}>
             <i aria-hidden="true">{k + 1}</i><b>{p.card.name}</b><small>{'Par ' + p.card.par}{p.card.votes ? ' · ' + p.card.votes + ' vote' + (p.card.votes > 1 ? 's' : '') : ''}</small>
           </button>
         ))}
+        {region && settled && <div className={styles.title} data-ui="region-title"><b>{region.name}</b><small>{region.biome}</small><span>{region.blurb}</span></div>}
         {open && <button type="button" ref={backRef} className={styles.back} data-ui="back-to-world" onClick={back}>Back to world</button>}
       </div>
       {children}

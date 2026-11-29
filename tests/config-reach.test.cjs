@@ -154,6 +154,60 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       assert.ok(off.gaia === 0 && !off.maps.includes('ares') && !off.maps.includes('luna') && off.maps.filter(m => m === 'procedural').length === on.maps.filter(m => m === 'procedural').length + 2 && scene.stats.paintedMaps.length === 0, 'loading.paintedMaps 0 brings back the procedural surfaces');
       scene.dispose(); dom.window.close();
     }
+    { // atlas (the 3D level select): the painted map, the close-up detail, the course flags and the camera flight.
+      const { createAtlasScene, PAINTED_SEA } = await import(url('src/render/atlas-scene.js'));
+      const { GAIA_REGIONS } = await import(url('src/shared/gaia-map.js'));
+      const polarSites = GAIA_REGIONS.find(r => r.id === 'polar').maps.slice(0, 3);
+      const live = structuredClone(DEFAULT_DISPLAY);
+      const dom = new JSDOM('<canvas></canvas>', { pretendToBeVisual: true });
+      dom.window.HTMLCanvasElement.prototype.getContext = () => new Proxy({}, { get: (_, k) => (k === 'createRadialGradient' || k === 'createLinearGradient' || k === 'createPattern' ? () => ({ addColorStop() {} }) : k === 'getImageData' || k === 'createImageData' ? (x, y, w = 1, h = 1) => ({ data: new Uint8ClampedArray(Math.max(1, w * h) * 4), width: w, height: h }) : k === 'measureText' ? () => ({ width: 10 }) : () => {}), set: () => true });
+      const canvas = dom.window.document.querySelector('canvas');
+      canvas.getBoundingClientRect = () => ({ width: 1280, height: 720 });
+      dom.window.requestAnimationFrame = () => 1; // flights are stepped by hand
+      const createWebGLRenderer = () => ({ render() {}, setPixelRatio() {}, setSize() {}, setClearColor() {}, dispose() {}, capabilities: { getMaxAnisotropy: () => 1 } });
+      const loadMap = ({ name }) => Promise.resolve(Object.assign(new THREE.DataTexture(new Uint8Array(4), 1, 1), { mapName: name }));
+      const hadPath = 'Path2D' in globalThis; // the procedural map draws its coasts as Path2D outlines; the stub context ignores them
+      if (!hadPath) globalThis.Path2D = class { constructor() { return new Proxy(this, { get: () => () => {} }); } };
+      const atlas = createAtlasScene({ THREE, canvas, random: mulberry32(3), display: live, win: dom.window, createWebGLRenderer, loadMap });
+      await new Promise(resolve => setTimeout(resolve, 0));
+      atlas.start();
+      assert.equal(atlas.stats.surface, 'painted', 'the atlas wears the painted Gaia map, as the menu globe does');
+      assert.equal(atlas.stats.beyond, PAINTED_SEA, 'and the sea beyond the map is the painted sea');
+      live.loading.paintedMaps = 0; atlas.step(0);
+      assert.ok(atlas.stats.surface !== 'painted' && atlas.stats.beyond !== PAINTED_SEA, 'loading.paintedMaps 0 brings back the procedural map in the atlas too');
+      live.loading.paintedMaps = 1; atlas.step(0);
+      assert.equal(atlas.stats.detail, 0.8);
+      live.atlas.detail = 0.2; atlas.step(0);
+      assert.equal(atlas.stats.detail, 0.2, 'atlas.detail sets the close-up detail strength');
+      const fly = (id, seconds) => { const go = atlas.openRegion(id); const heights = []; for (let t = 0; t < seconds + 1.5; t += 0.05) { atlas.step(0.05); heights.push(atlas.stats.eye[1]); } return go.then(() => heights); };
+      const straight = Object.assign(live.atlas, { flightArc: 0, flightSeconds: 1 }) && await fly('desert', 1);
+      atlas.openWorld(); for (let k = 0; k < 40; k++) atlas.step(0.05);
+      live.atlas.flightArc = 0.5;
+      const arced = await fly('desert', 1);
+      assert.ok(Math.max(...arced) > Math.max(...straight) + 20, 'atlas.flightArc lifts the camera in the middle of the flight');
+      const sizes = atlas.stats.flags;
+      assert.ok(sizes.length === 4 && sizes.every(k => Math.abs(k - 1) < 1e-9), 'four flags stand on the course sites of the region at full size once they have risen');
+      atlas.openWorld(); for (let k = 0; k < 40; k++) atlas.step(0.05);
+      assert.deepEqual(atlas.stats.flags, [], 'no flags in the world view');
+      live.atlas.flightSeconds = 2;
+      const go = atlas.openRegion('polar', polarSites); for (let k = 0; k < 20; k++) atlas.step(0.05);
+      assert.ok(atlas.moving, 'atlas.flightSeconds sets the flight time: still flying after a second of 2');
+      for (let k = 0; k < 40; k++) atlas.step(0.05);
+      await go;
+      live.atlas.stagger = 0.3; live.atlas.flags = 1.5;
+      atlas.openWorld(); for (let k = 0; k < 60; k++) atlas.step(0.05);
+      const rise = atlas.openRegion('polar', polarSites); for (let k = 0; k < 40; k++) atlas.step(0.05);
+      await rise;
+      atlas.step(0.3);
+      const early = atlas.stats.flags;
+      assert.ok(early.length === 3 && early[0] > early[2], 'atlas.stagger: the flags rise one after another');
+      for (let k = 0; k < 40; k++) atlas.step(0.05);
+      assert.ok(atlas.stats.flags.every(k => Math.abs(k - 1.5) < 1e-9), 'atlas.flags sets the flag size');
+      live.atlas.flags = 0; atlas.step(0);
+      assert.deepEqual(atlas.stats.flags, [], 'atlas.flags 0 hides them');
+      atlas.dispose(); dom.window.close();
+      if (!hadPath) delete globalThis.Path2D;
+    }
     const reach = m => Math.hypot(...m.camera) - 100;
     assert.ok(Math.abs(reach(lbase) - 40) < 1e-6 && Math.abs(reach(changed('cameraAltitude', 1.2)) - 120) < 1e-6, 'loading.cameraAltitude sets how high the camera flies (40 units by default, inside the air)');
     // environment (VIS-E #166): strength and density reach the Ares and Luna scenery, and only their own world's.
@@ -244,7 +298,7 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     // (VIS-M2), where each value lands on its own CSS variable on the real main menu, and the lobby group, on the lobby vehicle scene,
     // and space.hopZoom, space.hopWait, space.hopDelay and space.hopSlide, where the lobby vehicle hops between planets, and the lobbyLook group, where each value lands on its own CSS variable on the real Solo lobby.
     // The table covers every DISPLAY setting, so a new setting cannot be added without a reach check.
-    assert.deepEqual([...Object.keys(expectations), 'ball.visualScale', ...['spinSpeed', 'axisTilt', 'horizonHeight', 'cameraAltitude', 'cloudCover', 'cloudDrift', 'finishTime', 'atmosphere', 'atmosphereHeight', 'citySize', 'lunaSize', 'backgroundDim', 'outlineWidth', 'planes', 'boats', 'satellites', 'paintedMaps', 'ballPulse', 'ballBounce'].map(k => 'loading.' + k), ...['travelSeconds', 'nebula', 'distance', 'revolveSeconds'].map(k => 'space.' + k), ...['buttonScale', 'stagger', 'bob', 'tilt', 'shineSeconds', 'cardTint'].map(k => 'menu.' + k), ...['zoom', 'sway', 'bob', 'spinSeconds'].map(k => 'lobby.' + k), ...['hopZoom', 'hopWait', 'hopDelay', 'hopSlide'].map(k => 'space.' + k), ...['glow', 'flipSeconds'].map(k => 'lobbyLook.' + k), ...['aresWind', 'aresWindDensity', 'lunaDust', 'lunaDustDensity', 'lunaSolar'].map(k => 'environment.' + k)].sort(), DISPLAY_FIELDS.map(f => f[0]).sort());
+    assert.deepEqual([...Object.keys(expectations), 'ball.visualScale', ...['spinSpeed', 'axisTilt', 'horizonHeight', 'cameraAltitude', 'cloudCover', 'cloudDrift', 'finishTime', 'atmosphere', 'atmosphereHeight', 'citySize', 'lunaSize', 'backgroundDim', 'outlineWidth', 'planes', 'boats', 'satellites', 'paintedMaps', 'ballPulse', 'ballBounce'].map(k => 'loading.' + k), ...['travelSeconds', 'nebula', 'distance', 'revolveSeconds'].map(k => 'space.' + k), ...['buttonScale', 'stagger', 'bob', 'tilt', 'shineSeconds', 'cardTint'].map(k => 'menu.' + k), ...['zoom', 'sway', 'bob', 'spinSeconds'].map(k => 'lobby.' + k), ...['hopZoom', 'hopWait', 'hopDelay', 'hopSlide'].map(k => 'space.' + k), ...['glow', 'flipSeconds'].map(k => 'lobbyLook.' + k), ...['aresWind', 'aresWindDensity', 'lunaDust', 'lunaDustDensity', 'lunaSolar'].map(k => 'environment.' + k), ...['detail', 'flightSeconds', 'flightArc', 'flags', 'stagger'].map(k => 'atlas.' + k)].sort(), DISPLAY_FIELDS.map(f => f[0]).sort());
   });
 
   // ---- TUNING probes: [name, setting, value, code printing one number, expected default, expected with the override]
