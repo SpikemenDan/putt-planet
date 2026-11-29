@@ -38,8 +38,17 @@ export function simulationSourceFiles() {
   return [...seen].sort();
 }
 
+/**
+ * Digest of one source file with CRLF line endings read as LF, so a Windows checkout with
+ * `core.autocrlf` hashes the same as the LF files in the repository. Every other byte is kept
+ * as is (latin1 round-trips bytes exactly), so LF files hash exactly as they always have.
+ */
+export function sourceDigest(bytes) {
+  return digest(bytes.includes(13) ? Buffer.from(bytes.toString('latin1').replace(/\r\n/g, '\n'), 'latin1') : bytes);
+}
+
 export function hashSimulationSources() {
-  return hashJson(simulationSourceFiles().map(file => [file, digest(fs.readFileSync(path.join(root, file)))]));
+  return hashJson(simulationSourceFiles().map(file => [file, sourceDigest(fs.readFileSync(path.join(root, file)))]));
 }
 
 /** Gravity a course is played and solved at: its world's (VIS-W #164), Gaia when it names none. */
