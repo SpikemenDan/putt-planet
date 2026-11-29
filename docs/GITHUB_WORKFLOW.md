@@ -253,8 +253,10 @@ pruned, git refuses and the tool stops; ask before deleting it any other way.
    It refuses a dirty worktree; never add `--force`.
 5. **Delete the local branch:** `git branch -d <branch>`. If it refuses, stop; never
    use `-D`. Record the deleted tip commit (`git rev-parse <branch>` beforehand).
-6. **Leave the remote branch.** Deleting it (`git push origin --delete <branch>`)
-   needs authorization, as does cleaning any other branch, worktree or stash, which
+6. **Leave the remote branch.** The repository setting "Automatically delete head
+   branches" (enabled 2026-11-29 with the owner's approval) removes a merged PR's
+   head branch on GitHub. Deleting any other remote branch
+   (`git push origin --delete <branch>`) needs authorization, as does cleaning any other branch, worktree or stash, which
    is a separate task with a named candidate list (AGENTS.md, "Branch cleanup").
 7. **Close out the task:** update TASKS.md or PROJECT_STATUS.md only if facts
    materially changed, close issues with Closes only when acceptance is complete,

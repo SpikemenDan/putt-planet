@@ -33,10 +33,11 @@ Use "Not applicable" when no interactive preview is relevant.
 ## After merge (checklist)
 
 Only after an authorized merge; see docs/GITHUB_WORKFLOW.md, "Post-merge checklist".
+`npm run branch:cleanup -- <branch>` checks the items below and stops at the first that fails. Run it before `git fetch --prune`.
 - [ ] Merge confirmed on origin/main.
 - [ ] No unique work lost: ancestry, or git cherry / file diff for a squash merge; no uncommitted, untracked or unpushed work; stashes untouched.
 - [ ] Task worktree (if any) removed without --force.
-- [ ] Local branch deleted with git branch -d (tip commit recorded). Remote branch left until deletion is authorized.
+- [ ] Local branch deleted with git branch -d (tip commit recorded). GitHub deletes the remote head branch on merge; other remote branches stay until deletion is authorized.
 
 ## Remaining work
 
