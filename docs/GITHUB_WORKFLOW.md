@@ -151,6 +151,10 @@ nightly and manual run, gets the full suite. If you
 add a file kind the tool does not know, `npm run test:cli` fails its staleness guard
 until a test reaches the file or a rule covers it.
 
+A failing nightly run opens an issue labelled `nightly-ci-failure` (the `nightly-report`
+job in `.github/workflows/ci.yml`). Each further failing night comments on it with the
+failed jobs; the next passing night closes it.
+
 Keep technical verification separate from user acceptance.
 For appearance or feel changes, provide a local browser preview with relevant
 developer controls before asking for final review.
