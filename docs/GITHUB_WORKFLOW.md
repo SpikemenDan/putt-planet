@@ -168,7 +168,8 @@ Simulation fingerprints cover src/simulation and its relative-import dependency
 closure, as implemented by tools/cli/provenance.mjs.
 
 Only changes affecting that closure should update simulationSha256 fixtures.
-Use LF files, not CRLF-derived hashes.
+The hash reads CRLF line endings as LF, so a Windows checkout produces the same
+fingerprint as CI; every other byte counts.
 
 When affected:
 1. Reconcile with latest main before regenerating.
