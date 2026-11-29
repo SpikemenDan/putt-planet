@@ -122,7 +122,9 @@ jobs:
   browser-ci:
     name: browser-ci (${{ matrix.browser }})
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # Nightly and manual runs add the @slow tests: WebKit alone takes about 30 minutes without them and 14 more for
+    # the clipping sweep, so those runs get 75 minutes. Pull requests and pushes skip @slow and keep 40.
+    timeout-minutes: ${{ (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && 75 || 40 }}
     strategy:
       fail-fast: false
       matrix:
