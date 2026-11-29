@@ -229,6 +229,17 @@ Do not reset, clean, discard changes or manipulate another contributor's branch.
 Run this after every authorized merge of a task branch. Stop and ask at the first
 step that fails; never work around a refusal.
 
+`npm run branch:cleanup -- <branch>` runs steps 1 to 5 and stops at the first check
+that fails, saying why (`--dry-run` checks without changing anything). It verifies
+the work by ancestry, `git cherry` or, for a squash merge, by checking that merging
+the branch into `origin/main` would change nothing. It refuses when the branch is in
+another worktree, has tracked changes, unpushed commits, a stash of its own or an open
+PR. It fast-forwards main only, deletes with `git branch -d` and prints the deleted
+tip. The repository deletes the remote head branch when a PR merges, so run the tool
+before `git fetch --prune`: while the remote-tracking ref is still present,
+`git branch -d` accepts a squash-merged branch that matches it. If the ref is already
+pruned, git refuses and the tool stops; ask before deleting it any other way.
+
 1. **Confirm the merge.** `git fetch origin --prune`. The PR is merged, or the merge
    commit is on `origin/main`.
 2. **Verify no unique work will be lost.**
@@ -246,8 +257,10 @@ step that fails; never work around a refusal.
    It refuses a dirty worktree; never add `--force`.
 5. **Delete the local branch:** `git branch -d <branch>`. If it refuses, stop; never
    use `-D`. Record the deleted tip commit (`git rev-parse <branch>` beforehand).
-6. **Leave the remote branch.** Deleting it (`git push origin --delete <branch>`)
-   needs authorization, as does cleaning any other branch, worktree or stash, which
+6. **Leave the remote branch.** The repository setting "Automatically delete head
+   branches" (enabled 2026-11-29 with the owner's approval) removes a merged PR's
+   head branch on GitHub. Deleting any other remote branch
+   (`git push origin --delete <branch>`) needs authorization, as does cleaning any other branch, worktree or stash, which
    is a separate task with a named candidate list (AGENTS.md, "Branch cleanup").
 7. **Close out the task:** update TASKS.md or PROJECT_STATUS.md only if facts
    materially changed, close issues with Closes only when acceptance is complete,
