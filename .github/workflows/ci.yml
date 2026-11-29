@@ -215,3 +215,48 @@ jobs:
             playwright-report/
             test-results/browser/
           retention-days: 7
+
+  # Scheduled runs only: keep one open issue labelled nightly-ci-failure while the nightly fails, so a red nightly
+  # cannot go unnoticed (it failed daily from 2026-11-02 to 2026-11-25). A failing night opens the issue or comments
+  # on it; the next passing night comments and closes it. Pull requests, pushes and manual runs skip this job.
+  nightly-report:
+    name: nightly-report
+    needs: [baseline-ci, browser-ci]
+    if: always() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      issues: write
+    steps:
+      - name: Open, update or close the nightly failure issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          SHA: ${{ github.sha }}
+          BASELINE: ${{ needs.baseline-ci.result }}
+          BROWSER: ${{ needs.browser-ci.result }}
+        run: |
+          LABEL=nightly-ci-failure
+          DATE=$(date -u +%Y-%m-%d)
+          ISSUE=$(gh issue list --label "$LABEL" --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ "$BASELINE" = success ] && [ "$BROWSER" = success ]; then
+            if [ -n "$ISSUE" ]; then
+              gh issue comment "$ISSUE" --body "Nightly passed on $DATE ([run]($RUN_URL), \`${SHA:0:7}\`). Closing."
+              gh issue close "$ISSUE"
+            fi
+            exit 0
+          fi
+          # Name each job that did not pass (failed, cancelled or timed out).
+          JOBS=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/jobs" --paginate \
+            --jq '.jobs[] | select(.name != "nightly-report" and .conclusion != "success" and .conclusion != "skipped" and .conclusion != null) | "- [\(.name)](\(.html_url)): \(.conclusion)"')
+          BODY=$(printf 'Nightly failed on %s ([run](%s), `%s`).\n\n%s\n' "$DATE" "$RUN_URL" "${SHA:0:7}" "${JOBS:-- baseline-ci: $BASELINE, browser-ci: $BROWSER}")
+          if [ -n "$ISSUE" ]; then
+            gh issue comment "$ISSUE" --body "$BODY"
+          else
+            gh label create "$LABEL" --color B60205 --description 'The scheduled nightly CI run is failing' --force
+            gh issue create --title 'Nightly CI is failing' --label "$LABEL" \
+              --body "$(printf '%s\n\nThis issue is managed by the nightly-report job in .github/workflows/ci.yml: each failing night adds a comment and the next passing night closes it.\n' "$BODY")"
+          fi
