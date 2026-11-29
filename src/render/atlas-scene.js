@@ -4,7 +4,12 @@
  * lakes cut out; its top is the flat master map (src/render/reference-map.js), so the level select looks like the approved map. Cities,
  * towns, villages, plants and volcanoes are the globe's own models, scaled for a flat view; mountains are the painted rock and snow.
  *
- * The camera has two stops, world and region, and moves between them smoothly. `hit` and the highlight both read the region footprints in
+ * Its surface is the owner's painted Gaia map (src/render/planet-maps.js), the same painting the menu globe wears, so the level select is the
+ * planet you just saw; `loading.paintedMaps` 0 brings back the procedural master map. In a region close-up the procedural painting's fine
+ * strokes are laid over the painted colours (`atlas.detail`), since the painting alone is too soft that close. Golf flags mark the course
+ * sites of the open region, so the course tags' leader lines end on something.
+ *
+ * The camera has two stops, world and region, and moves between them along a gentle arc (`atlas.flightSeconds`, `atlas.flightArc`). `hit` and the highlight both read the region footprints in
  * planet-data.js, so what you can click is exactly what lights up. Presentation only: no simulation, no React. `THREE` is injected.
  */
 
@@ -16,8 +21,17 @@ import { REFERENCE_LOOKS, paintReferenceMap } from './reference-map.js';
 import { MAP_HEIGHT, MAP_WIDTH } from '../shared/gaia-reference.js';
 import { MODEL_REACH, makeCity, makeLighthouse, makeMill, makePlant, makePort, makeTown, makeVillage, makeVolcano, PLANT_KINDS } from './sky-models.js';
 import { REFERENCE_COAST, REFERENCE_LAKES } from '../shared/gaia-reference-regions.js';
+import { GAIA_REGIONS } from '../shared/gaia-map.js';
+import { DISPLAY } from '../shared/display.js';
+import { loadPlanetMap } from './planet-maps.js';
 
-const PLINTH = 1.1, FOV = 26, TILT_WORLD = 46, TILT_REGION = 56, MOVE_SECONDS = 1.15;
+const PLINTH = 1.1, FOV = 26, TILT_WORLD = 46, TILT_REGION = 56;
+/** The painted map's open sea (its mean colour), for the sea beyond the map and the stage behind the canvas; and the shallows and beach
+ *  that hide where the painting's coast and the plinth's coast part by a pixel or two. sRGB. */
+export const PAINTED_SEA = 0x0561da;
+const PAINTED_SHALLOWS = 0x2b8ee6, PAINTED_BEACH = 0xe8d296;
+/** Seconds a course flag takes to spring up. */
+const FLAG_POP = 0.45;
 /** Haze of the air the camera flies through: far land fades into it, so the view sits in the atmosphere, not in space. */
 const HAZE = 0xbfe3ff;
 /** Size of a region close-up painting, in pixels along its longer side. */
@@ -31,6 +45,22 @@ export const atlasZ = lat => -lat;
 const defaultRenderer = (THREE, canvas) => new THREE.WebGLRenderer({ canvas, antialias: true });
 
 const ease = t => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const overshoot = t => (t <= 0 ? 0 : t >= 1 ? 1 : 1 + 2.7 * (t - 1) ** 3 + 1.7 * (t - 1) ** 2);
+const ATLAS_FALLBACK = Object.freeze({ detail: 0.8, flightSeconds: 1.15, flightArc: 0.15, flags: 1, stagger: 0.07 });
+
+/** A golf flag on a little green: pole, pennant and cup rim, standing on y = 0, about 3 atlas units tall. */
+function makeFlag(THREE, library) {
+  const flag = new THREE.Group();
+  const add = (geometry, color, y = 0) => { const m = new THREE.Mesh(geometry, library.toon(color)); m.position.y = y; m.castShadow = true; flag.add(m); return m; };
+  add(new THREE.CylinderGeometry(0.9, 1, 0.16, 28), 0x5fcf4f, 0.08);
+  add(new THREE.CylinderGeometry(0.22, 0.22, 0.17, 16), 0x14102a, 0.09);
+  add(new THREE.CylinderGeometry(0.055, 0.055, 3, 8), 0xfff8e4, 1.5);
+  add(new THREE.SphereGeometry(0.11, 10, 8), 0xffd23f, 3.02);
+  const cloth = new THREE.Shape([new THREE.Vector2(0, 0), new THREE.Vector2(1.25, -0.42), new THREE.Vector2(0, -0.84)]);
+  const pennant = add(new THREE.ExtrudeGeometry(cloth, { depth: 0.06, bevelEnabled: false }), 0xff4f8b, 2.92);
+  pennant.position.x = 0.05;
+  return flag;
+}
 
 /** Rings as shapes: a ring inside another is a hole in it (an inland sea). */
 function coastShapes(THREE) {
@@ -75,8 +105,10 @@ function coastInk(THREE, width) {
  * @param {boolean} [options.reducedMotion] the camera cuts instead of moving
  * @param {Window} [options.win]
  * @param {Function} [options.createWebGLRenderer] renderer seam (tests)
+ * @param {object} [options.display] presentation settings (src/shared/display.js): `atlas` and `loading.paintedMaps`, read live
+ * @param {Function} [options.loadMap] painted map loader seam (tests)
  */
-export function createAtlasScene({ THREE, canvas, random, reducedMotion = false, win = canvas.ownerDocument.defaultView, createWebGLRenderer = defaultRenderer }) {
+export function createAtlasScene({ THREE, canvas, random, reducedMotion = false, win = canvas.ownerDocument.defaultView, createWebGLRenderer = defaultRenderer, display = DISPLAY, loadMap = loadPlanetMap }) {
   let renderer = null;
   try { renderer = createWebGLRenderer(THREE, canvas); } catch { return null; }
   if (!renderer) return null;
@@ -85,6 +117,8 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
   const owned = new Set(), own = r => { owned.add(r); return r; };
   if (renderer.shadowMap) { renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; }
   const mapLook = REFERENCE_LOOKS.comic;
+  const settings = () => display.atlas ?? ATLAS_FALLBACK;
+  const wantsPainted = () => (display.loading?.paintedMaps ?? 1) >= 0.5;
   renderer.setClearColor?.(HAZE, 1);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(FOV, 16 / 9, 4, 2600);
   scene.fog = new THREE.Fog(HAZE, 300, 900);
@@ -109,9 +143,10 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
     Object.assign(t, { colorSpace: THREE.SRGBColorSpace, magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
     return t;
   };
-  const art = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined' ? canvasTexture(paintReferenceMap(doc, 'comic').canvas) : standIn();
+  const noWorker = typeof Worker === 'undefined' || typeof OffscreenCanvas === 'undefined';
+  // The procedural painting is made only if it shows; the globe's colours stand in while either painting is on its way.
+  let art = null, paintedMap = null, paintedPending = true, worldPainting = false, holding = null;
   const seaMaterial = own(library.toon(0xffffff));
-  seaMaterial.map = art;
   const sea = new THREE.Mesh(own(new THREE.PlaneGeometry(360, 180).rotateX(-Math.PI / 2)), seaMaterial);
   sea.receiveShadow = true;
   scene.add(sea);
@@ -121,28 +156,35 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
   const maskTexture = own(new THREE.DataTexture(blank, TEX_W, TEX_H, THREE.RGBAFormat));
   Object.assign(maskTexture, { magFilter: THREE.LinearFilter, minFilter: THREE.LinearFilter, needsUpdate: true });
   const glow = { regionMask: { value: maskTexture }, regionOn: { value: 0 } };
+  const linear = hex => new THREE.Color(hex); // Color.setHex converts sRGB to the working (linear) space, as the shader needs
+  const surface = { paintedOn: { value: 0 }, detailStrength: { value: ATLAS_FALLBACK.detail }, shallows: { value: linear(PAINTED_SHALLOWS) }, beach: { value: linear(PAINTED_BEACH) } };
   // A sharp close-up of the open region, painted on demand, drawn over the world painting inside its window (cropMin and cropSize, in uv).
   const detail = { detailMap: { value: maskTexture }, detailOn: { value: 0 }, cropMin: { value: new THREE.Vector2() }, cropSize: { value: new THREE.Vector2(1, 1) } };
-  const DETAIL_GLSL = 'uniform sampler2D detailMap;uniform float detailOn;uniform vec2 cropMin,cropSize;\n';
-  const MAP_WITH_DETAIL = `#ifdef USE_MAP
+  const DETAIL_GLSL = 'uniform sampler2D detailMap;uniform float detailOn,paintedOn,detailStrength;uniform vec2 cropMin,cropSize;uniform vec3 shallows,beach;\n';
+  // `fix` keeps the painting's coast on the plinth's: water painted on the land plinth becomes beach, land painted on the sea becomes shallows.
+  // Painted water as in the globe shader (planet-shaders.js), on linear values. With the painted surface the close-up adds only the procedural
+  // painting's fine strokes (its brightness less a blurred copy of itself), so the painting's colours stay.
+  const mapWithDetail = fix => `#ifdef USE_MAP
       vec4 sampledDiffuseColor=texture2D(map,vMapUv);
+      if(paintedOn>.5){float water=smoothstep(.1,.22,sampledDiffuseColor.b-max(sampledDiffuseColor.r,sampledDiffuseColor.g));${fix}}
       if(detailOn>.5){vec2 d=(vMapUv-cropMin)/cropSize;
-        if(d.x>0.&&d.y>0.&&d.x<1.&&d.y<1.){float edge=smoothstep(0.,.03,min(min(d.x,d.y),min(1.-d.x,1.-d.y)));sampledDiffuseColor=mix(sampledDiffuseColor,texture2D(detailMap,d),edge);}}
+        if(d.x>0.&&d.y>0.&&d.x<1.&&d.y<1.){float edge=smoothstep(0.,.03,min(min(d.x,d.y),min(1.-d.x,1.-d.y)));vec4 fine=texture2D(detailMap,d);
+          if(paintedOn>.5){vec3 soft=texture2D(detailMap,d,4.).rgb;float hp=dot(fine.rgb-soft.rgb,vec3(.299,.587,.114));sampledDiffuseColor.rgb*=max(.2,1.+hp*detailStrength*2.5*edge);}
+          else sampledDiffuseColor=mix(sampledDiffuseColor,fine,edge);}}
       diffuseColor*=sampledDiffuseColor;
       #endif`;
-  const withDetail = (material, key, more = s => s) => {
+  const withDetail = (material, key, fix, more = s => s) => {
     const compile = material.onBeforeCompile;
     material.onBeforeCompile = (shader, r) => {
       compile(shader, r);
-      Object.assign(shader.uniforms, detail);
-      shader.fragmentShader = more(DETAIL_GLSL + shader.fragmentShader.replace('#include <map_fragment>', MAP_WITH_DETAIL + '\n#include <map_fragment_done>'), shader).replace('#include <map_fragment_done>', '');
+      Object.assign(shader.uniforms, detail, surface);
+      shader.fragmentShader = more(DETAIL_GLSL + shader.fragmentShader.replace('#include <map_fragment>', mapWithDetail(fix) + '\n#include <map_fragment_done>'), shader).replace('#include <map_fragment_done>', '');
     };
     material.customProgramCacheKey = () => key;
   };
-  withDetail(seaMaterial, 'atlas-sea-v2');
+  withDetail(seaMaterial, 'atlas-sea-v3', 'sampledDiffuseColor.rgb=mix(shallows,sampledDiffuseColor.rgb,water);');
   const landMaterial = own(library.toon(0xffffff));
-  landMaterial.map = art;
-  withDetail(landMaterial, 'atlas-land-v2', (text, shader) => {
+  withDetail(landMaterial, 'atlas-land-v3', 'sampledDiffuseColor.rgb=mix(sampledDiffuseColor.rgb,beach,water*.9);', (text, shader) => {
     Object.assign(shader.uniforms, glow);
     return 'uniform sampler2D regionMask;uniform float regionOn;\n' + text.replace('#include <map_fragment_done>', `#include <map_fragment_done>
       if(regionOn>.5){float m=texture2D(regionMask,vec2(vMapUv.x,1.-vMapUv.y)).r,w=max(fwidth(m)*1.5,.004);
@@ -150,13 +192,44 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.8+vec3(.2,.16,.03),inside*.75);
         diffuseColor.rgb=mix(diffuseColor.rgb,vec3(1.,.84,.2),line);}`);
   });
-  if (art.isDataTexture) worldMap().then(bitmap => { // the finished painting replaces the stand-in
-    if (!bitmap || disposed) return;
-    const painted = canvasTexture(fromBitmap(bitmap));
-    seaMaterial.map = landMaterial.map = painted;
-    art.dispose(); owned.delete(art);
+  /** The procedural painting, made the first time it shows: in a worker, with the globe's colours standing in until it arrives. */
+  const procedural = () => {
+    if (art) return art;
+    if (noWorker) return (art = canvasTexture(paintReferenceMap(doc, 'comic').canvas));
+    art = holding ?? standIn(); holding = null;
+    if (!worldPainting) {
+      worldPainting = true;
+      worldMap().then(bitmap => { // the finished painting replaces the stand-in
+        if (!bitmap || disposed) return;
+        const old = art;
+        art = canvasTexture(fromBitmap(bitmap));
+        old.dispose(); owned.delete(old);
+        applySurface();
+      });
+    }
+    return art;
+  };
+  let shownPainted = null;
+  /** Shows the painted map or the procedural one, as `loading.paintedMaps` says, and colours the sea beyond the map to match. */
+  function applySurface() {
+    const painted = !!paintedMap && wantsPainted();
+    const map = painted ? paintedMap : paintedPending && wantsPainted() ? (art ?? (holding ??= standIn())) : procedural();
+    if (seaMaterial.map !== map) {
+      const fresh = !seaMaterial.map;
+      seaMaterial.map = landMaterial.map = map;
+      if (fresh) seaMaterial.needsUpdate = landMaterial.needsUpdate = true;
+    }
+    surface.paintedOn.value = painted ? 1 : 0;
+    if (shownPainted !== painted) { shownPainted = painted; beyond.material.color.set(painted ? PAINTED_SEA : mapLook.sea); }
     dirty = true; wake();
-  });
+  }
+  // The painted map is a still image the browser decodes; where it cannot load (a page opened from file://) the procedural one shows.
+  loadMap({ THREE, doc, name: 'gaia', flipY: true, srgb: true, anisotropy }).then(texture => {
+    paintedPending = false;
+    if (disposed) { texture?.dispose(); return; }
+    if (texture) paintedMap = own(texture);
+    applySurface();
+  }, () => { paintedPending = false; if (!disposed) applySurface(); });
   const landGeometry = own(new THREE.ExtrudeGeometry(coastShapes(THREE), { depth: PLINTH, bevelEnabled: false }).rotateX(-Math.PI / 2));
   { // every vertex takes its map position, so the fills land where the globe has them
     const p = landGeometry.attributes.position, uv = landGeometry.attributes.uv;
@@ -219,9 +292,34 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
   for (const kind of PLANT_KINDS) scatter(own(makePlant(THREE, kind)), planet.plants.filter((plant, i) => plant.kind === kind && grove(plant, i)), () => SCALE.plant * (0.9 + random() * 0.5), closeUp);
   // No summit models: the map paints high ground as grey rock and snow, as the owner chose for the flat map.
 
+  // Course flags: one per site of the open region, springing up one after another as the camera arrives.
+  const flagShape = makeFlag(THREE, library);
+  flagShape.traverse(o => { if (o.geometry) { own(o.geometry); own(o.material); } });
+  const flags = new THREE.Group();
+  scene.add(flags);
+  let flagT = Infinity; // seconds since the flags started to rise; Infinity when they stand
+  const flagSize = () => Math.max(0, settings().flags);
+  const placeFlags = sites => {
+    flags.clear();
+    sites.forEach((site, k) => {
+      const f = flagShape.clone();
+      f.position.set(atlasX(site.u), PLINTH, atlasZ(site.lat));
+      f.rotation.y = -0.5 + (k % 2) * 0.25;
+      f.userData.delay = k;
+      flags.add(f);
+    });
+    flagT = reducedMotion ? Infinity : 0;
+    sizeFlags();
+  };
+  function sizeFlags() {
+    const size = flagSize(), stagger = settings().stagger;
+    flags.visible = size > 0 && flags.children.length > 0;
+    for (const f of flags.children) f.scale.setScalar(Math.max(1e-3, size * overshoot((flagT - f.userData.delay * stagger) / FLAG_POP)));
+  }
+
   // Camera: the two stops and the move between them.
-  const eye = new THREE.Vector3(), look = new THREE.Vector3(), fromEye = new THREE.Vector3(), fromLook = new THREE.Vector3(), toEye = new THREE.Vector3(), toLook = new THREE.Vector3();
-  let width = 1280, height = 720, moveT = 1, resolveMove = null, frameId = null, last = null, disposed = false, dirty = true, listener = () => {};
+  const eye = new THREE.Vector3(), look = new THREE.Vector3(), lift = new THREE.Vector3(), fromEye = new THREE.Vector3(), fromLook = new THREE.Vector3(), toEye = new THREE.Vector3(), toLook = new THREE.Vector3();
+  let width = 1280, height = 720, moveT = 1, moveSeconds = ATLAS_FALLBACK.flightSeconds, arc = 0, resolveMove = null, frameId = null, last = null, disposed = false, dirty = true, listener = () => {};
   const stop = (u, lat, span, tilt, spanLat) => {
     const t = Math.tan(FOV * Math.PI / 360), need = Math.max(spanLat / 2 / t, span / 2 / (t * camera.aspect)) * 1.04, a = tilt * Math.PI / 180;
     const target = new THREE.Vector3(atlasX(u), 0, atlasZ(lat));
@@ -277,6 +375,8 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
   function moveTo(target) {
     fromEye.copy(eye); fromLook.copy(look); toEye.copy(target.eye); toLook.copy(target.look);
     resolveMove?.();
+    const s = settings();
+    moveSeconds = s.flightSeconds; arc = s.flightArc * fromEye.distanceTo(toEye); // the camera rises in the middle of the move, as if it flew
     if (reducedMotion || !win?.requestAnimationFrame) { moveT = 1; place(target); draw(); return Promise.resolve(); }
     moveT = 0;
     wake();
@@ -293,13 +393,19 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
   function step(dt) {
     if (disposed) return;
     fit();
+    if (watchTuning !== null) retune();
     if (moveT < 1) {
-      moveT = Math.min(1, moveT + dt / MOVE_SECONDS);
+      moveT = Math.min(1, moveT + dt / moveSeconds);
       const k = ease(moveT);
-      eye.lerpVectors(fromEye, toEye, k); look.lerpVectors(fromLook, toLook, k);
+      eye.lerpVectors(fromEye, toEye, k).add(lift.set(0, Math.sin(Math.PI * k) * arc, 0)); look.lerpVectors(fromLook, toLook, k);
       aim();
       dirty = true;
       if (moveT >= 1) { resolveMove?.(); resolveMove = null; }
+    }
+    if (flagT !== Infinity && moveT >= 1) { // flags rise once the camera is there
+      flagT += dt;
+      if (flagT > (flags.children.length - 1) * settings().stagger + FLAG_POP) flagT = Infinity;
+      sizeFlags(); dirty = true;
     }
     if (dirty) draw();
   }
@@ -309,11 +415,24 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
     const dt = last === null ? 0 : Math.min(0.5, (now - last) / 1000); // camera moves keep to the clock, so a slow machine still arrives in about a second
     last = now;
     step(dt);
-    if (moveT < 1 || dirty) wake();
+    if (moveT < 1 || dirty || flagT !== Infinity) wake();
   }
   function wake() { if (frameId === null && win?.requestAnimationFrame) frameId = win.requestAnimationFrame(frame); }
   const onResize = () => { dirty = true; last = last ?? 0; wake(); };
   win?.addEventListener?.('resize', onResize);
+  // Development builds pass a live, tunable display: pick its changes up while the atlas sits still.
+  const tunedKey = () => JSON.stringify([display.atlas, display.loading?.paintedMaps]);
+  let tuned = tunedKey();
+  function retune() {
+    const key = tunedKey();
+    if (key === tuned) return;
+    tuned = key;
+    surface.detailStrength.value = settings().detail;
+    sizeFlags(); applySurface();
+  }
+  const watchTuning = Object.isFrozen(display) || !win?.setInterval ? null : win.setInterval(retune, 250);
+  surface.detailStrength.value = settings().detail;
+  applySurface();
   const point = new THREE.Vector3(), ray = new THREE.Vector3();
 
   return {
@@ -324,6 +443,8 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
     get view() { return view; },
     get moving() { return moveT < 1; },
     get size() { return { width, height }; },
+    /** What shows, for checks: the surface (painted, procedural or the stand-in), the close-up detail strength, the flags and the camera. */
+    get stats() { return { surface: seaMaterial.map === paintedMap && paintedMap ? 'painted' : seaMaterial.map?.isDataTexture ? 'stand-in' : 'procedural', detail: surface.detailStrength.value, flags: flags.visible ? flags.children.map(f => f.scale.x) : [], eye: eye.toArray(), beyond: beyond.material.color.getHex() }; },
     /** Screen position in CSS px of a place on the map. */
     project(u, lat, y = PLINTH) {
       point.set(atlasX(u), y, atlasZ(lat)).project(camera);
@@ -345,10 +466,12 @@ export function createAtlasScene({ THREE, canvas, random, reducedMotion = false,
       if (id) { maskTexture.image.data = regions.byId[id].texture; maskTexture.needsUpdate = true; }
       dirty = true; wake();
     },
-    openRegion(id) { view = id; closeUp.visible = true; for (const h of closeInk) h.visible = true; showDetail(id); return moveTo(regionStop(id)); },
-    openWorld() { view = 'world'; closeUp.visible = false; detail.detailOn.value = 0; for (const h of closeInk) h.visible = false; return moveTo(worldStop()); },
+    /** Flies to a region. `sites` are the course sites to flag ({u, lat}); by default every site of the region. */
+    openRegion(id, sites = GAIA_REGIONS.find(r => r.id === id)?.maps ?? []) { view = id; closeUp.visible = true; for (const h of closeInk) h.visible = true; showDetail(id); placeFlags(sites); return moveTo(regionStop(id)); },
+    openWorld() { view = 'world'; closeUp.visible = false; detail.detailOn.value = 0; for (const h of closeInk) h.visible = false; flags.clear(); flags.visible = false; flagT = Infinity; return moveTo(worldStop()); },
     dispose() {
       disposed = true;
+      if (watchTuning !== null) win.clearInterval(watchTuning);
       win?.removeEventListener?.('resize', onResize);
       if (frameId !== null) win?.cancelAnimationFrame?.(frameId);
       for (const r of owned) r.dispose?.();

@@ -32,7 +32,7 @@ Units: world units (ball radius 5) and multipliers. Opacity is 0..1. The shaft h
 | `loading.planes` | 3 | 0 to 12 | Loading screen: planes flying between cities with contrails (whole planes; 0 hides them). |
 | `loading.boats` | 9 | 0 to 20 | Loading screen: boats on the sea (whole boats; 0 hides them). |
 | `loading.satellites` | 2 | 0 to 8 | Loading screen: satellites orbiting the planet (whole satellites; 0 hides them). |
-| `loading.paintedMaps` | 1 | 0 to 1 | Loading screen and destination view: 1 shows the owner's painted surface maps of Gaia, Ares and Luna (`src/render/planet-maps.js`), 0 the older procedural surfaces (rounded to on or off). Until a map has loaded, or on a page opened from file://, the procedural surface shows. |
+| `loading.paintedMaps` | 1 | 0 to 1 | Loading screen, destination view and level select (atlas): 1 shows the owner's painted surface maps of Gaia, Ares and Luna (`src/render/planet-maps.js`), 0 the older procedural surfaces (rounded to on or off). Until a map has loaded, or on a page opened from file://, the procedural surface shows. |
 | `loading.ballPulse` | 1.6 | 0.6 to 4 | Loading screen: seconds for the glow to run once across the three progress balls. Off under reduced motion. |
 | `loading.ballBounce` | 3 | 0 to 10 | Loading screen: CSS px each progress ball lifts while it glows (0 keeps them still). |
 | `space.travelSeconds` | 4.5 | 0.4 to 8 | Destination view: seconds the journey between Gaia and Luna takes, the camera riding behind the lobby vehicle and swinging round into the view of the planet as it arrives, in one continuous move; the long trips to and from Ares take 1.6 times as long. |
@@ -55,6 +55,11 @@ Units: world units (ball radius 5) and multipliers. Opacity is 0..1. The shaft h
 | `lobby.spinSeconds` | 0.4 | 0 to 2 | Lobby vehicles: one turn of the helicopter rotor and plane propellers, seconds (0 holds them still; off under reduced motion). |
 | `lobbyLook.glow` | 1 | 0 to 2 | Solo lobby look (owner, 2026-11-18: "make it look cool and color"): how strongly the pass glows in the destination colour (0 turns the glow off). Units: multiplier. Off under reduced motion. |
 | `lobbyLook.flipSeconds` | 0.5 | 0 to 1.5 | Solo lobby look (owner, 2026-11-18: "make it look cool and color"): how long each letter of the destination code takes to flip into place on the pass (0 shows it at once). Units: seconds. Off under reduced motion. |
+| `atlas.detail` | 0.8 | 0 to 2 | Level select (atlas): strength of the fine procedural relief laid over the painted Gaia map in region close-ups, multiplier (0 shows the painting alone). |
+| `atlas.flightSeconds` | 1.15 | 0.3 to 3 | Level select: seconds the camera takes to fly between the world view and a region. |
+| `atlas.flightArc` | 0.15 | 0 to 0.6 | Level select: how high the camera arcs in the middle of a flight, as a fraction of the distance flown (0 flies straight). |
+| `atlas.flags` | 1 | 0 to 2 | Level select: size of the flag standing on each course site of the open region, multiplier (0 hides them). |
+| `atlas.stagger` | 0.07 | 0 to 0.3 | Level select: seconds between one flag, region caption or course tag popping in and the next. |
 | `environment.aresWind` | 1 | 0 to 2 | Ares courses: wind scenery strength, multiplier: speed and opacity of the wind streaks and blown dust, and the rust haze (0 hides it). |
 | `environment.aresWindDensity` | 1 | 0 to 2 | Ares courses: wind streaks and dust grains, multiplier of 1100 streaks and 2400 grains (plus 140 and 360 close around the camera). |
 | `environment.lunaDust` | 1 | 0 to 2 | Luna courses: brightness of the floating dust motes, multiplier (0 hides them). |
@@ -84,6 +89,8 @@ npm run config:report -- display --overrides exported-overrides.json   # validat
 Units and the restart rule are the only things written by hand (`config-meta.js`); `tests/config-meta.test.cjs` fails if a setting has none, if a setting is read by nothing (DX1 removed the last two: the superseded `TUNING.aim.arrowMaxLength`, whose 300 never reached the screen because the arrow reads `DISPLAY.aim.arrowMaxLength`, and the legacy `surfaceDragMultiplier` group), or if the derivation stops following a supported pattern. `tests/config-reach.test.cjs` checks that every DISPLAY setting changes its real consumers and that representative TUNING settings reach the simulation, input and effects code.
 
 The Ares and Luna atmosphere (VIS-E #166) at the `environment.*` defaults above was tried in the local `?world` preview and approved by the owner on 2026-11-13 ("Looks good"). The Dust Storm (Ares), Snow (Frost Hollow) and Solar Wind (Luna) power-up looks were approved the same day. The Luna Solar Bolt was approved from a mockup of its colours and shape the same day; a live two-player check remains.
+
+The atlas and level select look (painted Gaia map, course flags, arced flights, region title card, card animations) at the `atlas.*` defaults above was tried in the local preview and approved by the owner on 2026-11-26 ("Looks good").
 
 The traceability view (units, live notes, readers, the differences list and the read-only simulation section) was tried in the local preview and approved by the owner on 2026-11-03.
 

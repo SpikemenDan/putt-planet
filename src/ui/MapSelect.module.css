@@ -28,3 +28,12 @@
 /* Ares and Luna regions (VIS-G #165): a caption over each region's courses in the plain list. */
 .region{margin:22px 0 0;font:400 24px/1.1 var(--font);letter-spacing:1px;color:var(--ink)}
 .region small{display:block;margin-top:4px;font-family:var(--pp-body,"Nunito","Trebuchet MS","Segoe UI",Roboto,system-ui,sans-serif);font-size:14px;font-weight:700;letter-spacing:0;color:var(--mut)}
+/* Entrances: the header drops in over the atlas, course cards pop in one after another and lift under the pointer. */
+.bar{animation:barDrop .45s cubic-bezier(.34,1.56,.64,1) backwards}
+.mapcard{animation:cardPop .4s cubic-bezier(.34,1.56,.64,1) backwards;transition:translate .15s,box-shadow .15s}
+.mapcard:not(:disabled):hover{translate:0 -3px}
+.grid>.mapcard:nth-child(2){animation-delay:.05s}.grid>.mapcard:nth-child(3){animation-delay:.1s}.grid>.mapcard:nth-child(4){animation-delay:.15s}
+.grid>.mapcard:nth-child(5){animation-delay:.2s}.grid>.mapcard:nth-child(6){animation-delay:.25s}.grid>.mapcard:nth-child(n+7){animation-delay:.3s}
+@keyframes barDrop{from{opacity:0;translate:0 -24px}}
+@keyframes cardPop{from{opacity:0;scale:.85;translate:0 12px}}
+@media (prefers-reduced-motion:reduce){.bar,.mapcard{animation:none;transition:none}}

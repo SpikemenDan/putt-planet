@@ -10,7 +10,8 @@
  * the `menu` group (main menu, src/ui/Landing.jsx) uses a multiplier, seconds, CSS px and degrees; the `lobby` group (the 3D lobby
  * vehicles, src/render/lobby-flight.js in the planet sky) uses a multiplier, degrees, ball diameters and seconds; the `lobbyLook` group (the Solo lobby's pass,
  * src/ui/SoloSteps.jsx, as CSS variables) uses a multiplier and seconds; the `space` group (the Solo
- * destination view in src/render/planet-scene.js) uses seconds, fractions and a multiplier. The `environment` group (VIS-E
+ * destination view in src/render/planet-scene.js) uses seconds, fractions and a multiplier. The `atlas` group (the 3D level select,
+ * src/render/atlas-scene.js and src/ui/WorldSelect.jsx) uses a multiplier, seconds and a fraction. The `environment` group (VIS-E
  * world atmosphere, src/render/atmosphere.js) holds multipliers for the Ares and Luna scenery.
  */
 
@@ -38,7 +39,7 @@ export const DISPLAY_FIELDS = Object.freeze([
   ['loading.planes', 0, 12, 'Loading screen: planes flying between cities, with contrails (rounded to whole planes; 0 hides them).'],
   ['loading.boats', 0, 20, 'Loading screen: boats on the sea (rounded to whole boats; 0 hides them).'],
   ['loading.satellites', 0, 8, 'Loading screen: satellites orbiting the planet (rounded to whole satellites; 0 hides them).'],
-  ['loading.paintedMaps', 0, 1, 'Loading screen and destination view: surfaces of Gaia, Ares and Luna. 1 shows the painted maps (src/render/planet-maps.js), 0 the older procedural surfaces (rounded to on or off).'],
+  ['loading.paintedMaps', 0, 1, 'Loading screen, destination view and level select: surfaces of Gaia, Ares and Luna. 1 shows the painted maps (src/render/planet-maps.js), 0 the older procedural surfaces (rounded to on or off).'],
   ['loading.ballPulse', 0.6, 4, 'Loading screen: seconds for the glow to run once across the three progress balls (lower is faster). Off under reduced motion.'],
   ['loading.ballBounce', 0, 10, 'Loading screen: how far each progress ball lifts while it glows, in CSS px (0 keeps them still).'],
   ['space.travelSeconds', 0.4, 8, 'Destination view: seconds the journey between Gaia and Luna takes, the camera riding behind the lobby vehicle and swinging round into the view of the planet as it arrives, in one continuous move; the long trips to and from Ares take 1.6 times as long.'],
@@ -61,6 +62,11 @@ export const DISPLAY_FIELDS = Object.freeze([
   ['lobbyLook.glow', 0, 2, 'Solo lobby look (owner, 2026-11-18: "make it look cool and color"): how strongly the pass glows in the destination colour (0 turns the glow off).'],
   ['lobbyLook.flipSeconds', 0, 1.5, 'Solo lobby look (owner, 2026-11-18: "make it look cool and color"): how long each letter of the destination code takes to flip into place on the pass (0 shows it at once).'],
   ['lobby.spinSeconds', 0, 2, 'Lobby vehicles: seconds for one turn of the helicopter rotor and the plane propellers (0 holds them still). Off under reduced motion.'],
+  ['atlas.detail', 0, 2, 'Level select (atlas): strength of the fine strokes laid over the painted Gaia map in a region close-up, taken from the procedural map (0 shows the painted map alone). With `loading.paintedMaps` 0 the procedural close-up shows instead.'],
+  ['atlas.flightSeconds', 0.3, 3, 'Level select (atlas): seconds the camera takes to fly between the world view and a region. Cut, not flown, under reduced motion.'],
+  ['atlas.flightArc', 0, 0.6, 'Level select (atlas): how high the camera rises in the middle of a flight, as a fraction of the distance flown (0 flies straight).'],
+  ['atlas.flags', 0, 2, 'Level select (atlas): size of the golf flags that mark the course sites of an open region, as a multiplier (0 hides them).'],
+  ['atlas.stagger', 0, 0.3, 'Level select (atlas): seconds between one course flag and tag appearing and the next. Off under reduced motion.'],
   ['environment.aresWind', 0, 2, 'Ares courses: strength of the wind scenery: speed and opacity of the wind streaks and blown dust, and the rust haze (0 hides it). Visual only.'],
   ['environment.aresWindDensity', 0, 2, 'Ares courses: how many wind streaks and dust grains fill the air, as a multiplier of 1100 streaks and 2400 grains (plus 140 and 360 close around the camera). Visual only.'],
   ['environment.lunaDust', 0, 2, 'Luna courses: brightness of the floating dust motes (0 hides them). Visual only.'],
@@ -77,6 +83,7 @@ export const DEFAULT_DISPLAY = {
   menu: { buttonScale: 1, stagger: 0.07, bob: 2, tilt: 1.5, shineSeconds: 5, cardTint: 0.22 },
   lobby: { zoom: 1, sway: 4, bob: 0.08, spinSeconds: 0.4 },
   lobbyLook: { glow: 1, flipSeconds: 0.5 },
+  atlas: { detail: 0.8, flightSeconds: 1.15, flightArc: 0.15, flags: 1, stagger: 0.07 },
   environment: { aresWind: 1, aresWindDensity: 1, lunaDust: 1, lunaDustDensity: 1, lunaSolar: 1 },
 };
 
