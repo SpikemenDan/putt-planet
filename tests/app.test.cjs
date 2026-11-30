@@ -571,7 +571,9 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     assert.ok(dee.shown('[data-ui=landing]'));
     for (const c of [ana, ben, cy]) await vote(c, 1);
     await W.until(() => [ana, ben, cy].every(c => c.ready() && c.snapshot.mapIndex === 8), 10000, 'map 2 start');
-    assert.equal(ana.snapshot.roster.length, 3, 'Dee is no longer in the roster');
+    // Dee stays on the tournament roster while away, so every hole she misses is scored (#445).
+    const away = ana.snapshot.roster.filter(id => !ana.snapshot.players[id].connected);
+    assert.deepEqual(away.map(id => ana.snapshot.players[id].name), ['Dee'], 'Dee is rostered but away');
     // Dee rejoins mid-map into the open hole (VIS-D #162).
     await dee.join('party');
     await W.until(() => dee.shown('[data-ui=game]'), 10000, 'Dee joins open hole');

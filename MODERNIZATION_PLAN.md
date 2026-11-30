@@ -100,9 +100,10 @@ Collectible ball skins and trail skins (speed lines, elemental auras, comic spar
 ### Disconnects, rejoining and late arrivals (owner, 2026-11-03)
 
 - A disconnected player never holds up the match: any action that needs them is skipped while the others continue. Their identity, colour, score and progress stay reserved in the lobby.
-- **Rejoin.** If the player returns to the same lobby with the same username before the current hole's timer expires and before the hole closes, they resume from their saved position with their stroke count and remaining time. If the hole closes first, they receive a missed-hole penalty, and again for each further missed hole.
+- **Rejoin.** If the player returns to the same lobby with the same username before the current hole's timer expires and before the hole closes, they resume from their saved position with their stroke count and remaining time. If the hole closes first, they receive a missed-hole penalty, and again for each further missed hole. The hole timer keeps running on the shared room clock while they are away; nothing is paused or held for them (owner, 2026-11-29, #444).
 - **Late arrival.** If the current hole is open and its timer has not expired, a late arrival enters it with the time remaining. They receive penalty strokes for every earlier hole they missed. If the hole has closed, they start at the next hole.
-- **Missing play never improves a score.** A missed hole scores the configured maximum-hole score plus the missed-hole penalty, never zero strokes. The scorecard marks these penalties clearly.
+- **Missing play never improves a score.** A missed hole scores par + the hole's timeout penalty + the missed-hole penalty (default 2, Custom 0 to 5), and never less than the strokes already taken on that hole. A missed par 3 with timeout penalty 3 scores 8, shown `8!`. The scorecard marks these penalties clearly. This replaces the flat maximum-hole score (owner, 2026-11-29, #444).
+- **Across a tournament (owner, 2026-11-29, #445).** A late arrival at map 2 or later scores every hole of the earlier maps, putt by putt, with the missed-hole rule above (one 6-hole map of par 20 with timeout penalty 3 adds 20 + 6 x (3 + 2) = 50, +30). A player who rejoins across a map boundary keeps the scores of holes they finished; every hole missed while away takes the missed-hole score. They then play the open hole with the time left, or the next hole if it has closed. Nobody is forced to spectate.
 - **Identity.** The username is what players see. A saved reconnect identity (a local token created on join, with no account or sign-in) proves ownership of the player slot so nobody else can take it, and rejoining restores the original player record.
 
 ### Custom rules
@@ -121,7 +122,7 @@ Not built: Putt Pong, the No Power-Ups mode, the power-ups listed above other th
 
 - Up to **8 players** per room, **3 inventory slots**.
 - **Free-for-all, everyone at once.** Every player is on the same course and aims for the same hole in the current putt, all putting simultaneously with no turn order. A player who finishes early waits (spectating) for the others, even if one of them uses the whole time limit; the room moves to the next putt only when every player has finished (sunk or timed out), and everyone moves on together.
-- **Win condition:** strokes minus par. The player with the lowest total relative to par after the 6 putts of a level wins. A casual game is one level (map); a tournament runs 3, 5 or 7 levels on one world and the lowest total across them wins. Missed holes score the configured maximum-hole score plus a missed-hole penalty (see "Disconnects, rejoining and late arrivals"). The 3, 5, 7 lengths replace 3, 6, 9 (owner, 2026-11-03).
+- **Win condition:** strokes minus par. The player with the lowest total relative to par after the 6 putts of a level wins. A casual game is one level (map); a tournament runs 3, 5 or 7 levels on one world and the lowest total across them wins. Missed holes score par + the hole's timeout penalty + a missed-hole penalty (see "Disconnects, rejoining and late arrivals"). The 3, 5, 7 lengths replace 3, 6, 9 (owner, 2026-11-03).
 - **Skins are simply selectable** for now (no unlock progression); the choice is stored locally in the browser.
 - **Legacy power-ups retired:** Rewind, Reversiball and Zanyball are removed in favor of the catalog above.
 - **Solo pool** (Solo and Practice): the self-enhancing power-ups only: Chip In, Steady Aim, Hole Magnet, Ghost Ball, Small Ball, Tall Ball and Sticky Ball. Bumpers and the global weather items are excluded because they are course hazards that exist to affect other players.
@@ -163,8 +164,6 @@ Assumptions confirmed by the owner (2026-10-29): "the other person" in the redem
 Raised by the 2026-11-03 vision; nothing below is decided or scheduled.
 
 - Skins unlocking through play or an account (not needed now).
-- **Missed-hole numbers:** the maximum-hole score and the missed-hole penalty (tuning fields to be added) and how a rejoining player's hole timer is held while they are away.
-- **Late join and rejoin across a tournament:** how a late arrival's penalties are scored in a tournament total.
 - **Hosted-name rename** from putt-pals to putt-planet (Cloudflare Worker, room-object names, storage keys); the code, package and player-visible rename landed under VIS-R (owner-approved 2026-11-25).
 
 ### Decided 2026-11-11

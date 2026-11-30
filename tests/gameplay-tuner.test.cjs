@@ -46,6 +46,14 @@ async function run() {
   assert.equal(unknown.TUNING.gravity, DEFAULT_TUNING.gravity, 'the valid gravity is not applied on its own');
   assert.equal(unknown.TUNING_STARTUP.overridden, false);
   assert.match(unknown.TUNING_STARTUP.problem, /unknown field\(s\) surfaceDragMultiplier\.sand, cup$/);
+  // A retired field (scoring.maxHoleScore, #444) from an older override file is accepted and ignored when its old value was valid.
+  globalThis[TUNING_OVERRIDES_GLOBAL] = { gravity: DEFAULT_TUNING.gravity * 2, scoring: { maxHoleScore: 10, missedHolePenalty: 3 } };
+  const retired = await import('../src/shared/tuning.js?dx2-retired');
+  assert.equal(retired.TUNING_STARTUP.problem, null);
+  assert.deepEqual([retired.TUNING.gravity, retired.TUNING.scoring], [DEFAULT_TUNING.gravity * 2, { missedHolePenalty: 3 }]);
+  globalThis[TUNING_OVERRIDES_GLOBAL] = { scoring: { maxHoleScore: 99 } };
+  const retiredBad = await import('../src/shared/tuning.js?dx2-retired-bad');
+  assert.match(retiredBad.TUNING_STARTUP.problem, /unknown field\(s\) scoring\.maxHoleScore$/, 'an out-of-range retired value is still refused');
   delete globalThis[TUNING_OVERRIDES_GLOBAL];
 
   // Boot reader: only a versioned object is accepted, and it never throws.
@@ -96,6 +104,9 @@ async function run() {
   assert.throws(() => tuner.importJson('{"tuning":{}}'), /version/);
   assert.throws(() => tuner.importJson('{"version":1,"tuning":{"gravty":5}}'), /unknown field gravty/);
   assert.throws(() => tuner.importJson('{"version":1,"tuning":{"gravity":-5}}'), /gravity/);
+  assert.throws(() => tuner.importJson('{"version":1,"tuning":{"scoring":{"maxHoleScore":0}}}'), /unknown field scoring\.maxHoleScore/);
+  tuner.importJson('{"version":1,"tuning":{"gravity":900,"scoring":{"maxHoleScore":10}}}');
+  assert.deepEqual(tuner.overrides, { gravity: 900 }, 'a valid retired field from an older export is ignored');
   assert.deepEqual(tuner.overrides, { gravity: 900 });
 
   // Apply and reload: stores the overrides for this tab and reloads with ?tune, keeping the other parameters.
@@ -129,7 +140,7 @@ async function run() {
   const section = doc.querySelector('.pp-tune-gameplay');
   assert.ok(section, 'the editable section is present');
   assert.equal(doc.querySelectorAll('.pp-tune-ro').length, 0, 'no read-only list alongside it');
-  assert.equal(section.querySelectorAll('input[type=range]').length, 110);
+  assert.equal(section.querySelectorAll('input[type=range]').length, 109, "scoring.maxHoleScore is retired (#444)");
   assert.ok([...section.querySelectorAll('.pp-tune-group > summary')].some(s => s.textContent === 'surface'), 'grouped by domain');
   assert.equal([...doc.querySelectorAll('.pp-tune-badge')].find(b => /TEMP PHYSICS/.test(b.textContent)).hidden, false);
   assert.match(section.textContent, /Party rooms are refused/);

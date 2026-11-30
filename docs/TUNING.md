@@ -118,6 +118,11 @@ validated tuning from a rule set:
 | Game Length | 1 to 20 maps, typed; the editor warns above 10 | 1 (keeps the lobby mode) | maps in one game for Standard and Tournament modes (`seriesMaps`); a multi-map game carries its inventory like a tournament |
 | Missed Hole Penalty | 0 to 5 strokes | 2 | `scoring.missedHolePenalty` |
 
+A missed hole (disconnected past its close, or arrived after it closed) scores par + the hole's timeout
+penalty + Missed Hole Penalty, never less than the strokes already taken on it (#444): a missed par 3 with
+timeout penalty 3 scores 8, shown `8!`. The old flat `scoring.maxHoleScore` is retired; saved override files
+that still name it with a valid value (1 to 50) load and ignore it.
+
 A room fixes its rules when it is created (Play solo, or the first player into a Party room code); they are
 carried in the session and the same for every participant, and never change mid-match. The editor remembers
 its draft in local storage (validated on load). Ares and Luna gravity only take effect on maps from those
