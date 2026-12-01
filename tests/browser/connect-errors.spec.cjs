@@ -9,10 +9,14 @@ test('connect errors: a player past the cap is told the room is full and stays o
   const { MAX_PLAYERS } = await import('../../src/shared/constants.js');
   const code = roomCode('N2F');
   const contexts = [];
+  // Nine players share one CI machine here (real friends each have their own), and nine animated menu planets on
+  // software WebGL starve the main thread until clicks time out. Room capacity is what this test covers, so the
+  // players open with reduced motion: their planets draw once and stay still.
+  const opts = { contexts, reducedMotion: true };
   try {
     const players = [];
     for (let i = 0; i < MAX_PLAYERS; i++) {
-      const p = await openPlayer(browser, testInfo, 'P' + (i + 1), { contexts });
+      const p = await openPlayer(browser, testInfo, 'P' + (i + 1), opts);
       await p.join(code);
       players.push(p);
     }
@@ -20,7 +24,7 @@ test('connect errors: a player past the cap is told the room is full and stays o
     await expect(host.lobbyStatus()).toHaveText(`Room ${partyCode(code)} · ${MAX_PLAYERS} players · You control the room`, { timeout: 30_000 });
 
     const extraName = 'P' + (MAX_PLAYERS + 1);
-    const extra = await openPlayer(browser, testInfo, extraName, { contexts });
+    const extra = await openPlayer(browser, testInfo, extraName, opts);
     await extra.named(extraName);
     await extra.menu('party');
     await extra.ui('landing').getByLabel('Party code').fill(partyCode(code));

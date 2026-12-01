@@ -15,9 +15,11 @@ function recordLinks() {
 /**
  * Opens a player in its own browser context (its own sessionStorage, as a separate friend's browser).
  * `hash` opens the app as an invite link, e.g. `#room=abc`, so a reload keeps the room code.
+ * `reducedMotion` opens it with prefers-reduced-motion, so the menu planet draws once instead of animating: specs that
+ * open many players on one machine use it, because every animated planet on software WebGL competes for the same CPU.
  */
-async function openPlayer(browser, testInfo, name, { contexts, hash = '', endpoint } = {}) {
-  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width: 800, height: 600 } });
+async function openPlayer(browser, testInfo, name, { contexts, hash = '', endpoint, reducedMotion = false } = {}) {
+  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL, viewport: { width: 800, height: 600 }, ...(reducedMotion ? { reducedMotion: 'reduce' } : {}) });
   contexts.push(context);
   if (endpoint) await context.addInitScript(url => { window.__PP_ROOM_ENDPOINT = url; }, endpoint);
   const page = await context.newPage();
