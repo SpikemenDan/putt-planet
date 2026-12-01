@@ -15,7 +15,8 @@ function fakeLocation(href) {
 async function run() {
   const { DEFAULT_TUNING, TUNING, TUNING_STARTUP, TUNING_OVERRIDES_GLOBAL } = await import('../src/shared/tuning.js');
   const boot = await import('../src/devtools/tuning-boot.js');
-  const { createGameplayTuner } = await import('../src/devtools/gameplay-tuner.js');
+  const { createGameplayTuner, summarizeCourseProblems } = await import('../src/devtools/gameplay-tuner.js');
+  const { connectErrorMessage, MESSAGES } = await import('../src/ui/commands.js');
   const { mountTuningPanel } = await import('../src/devtools/panel.js');
   const { createDisplayTuner } = await import('../src/devtools/display-tuner.js');
 
@@ -110,7 +111,7 @@ async function run() {
   assert.deepEqual(tuner.overrides, { gravity: 900 });
 
   // Apply and reload: stores the overrides for this tab and reloads with ?tune, keeping the other parameters.
-  tuner.applyAndReload();
+  await tuner.applyAndReload();
   assert.deepEqual(boot.readStoredOverrides(storage), { gravity: 900 });
   const reloaded = new URL(location.assigned.at(-1));
   assert.ok(reloaded.searchParams.has('tune'));
@@ -124,13 +125,48 @@ async function run() {
   assert.deepEqual(activeTuner.pending, []);
   activeTuner.reset();
   assert.deepEqual(activeTuner.pending, ['gravity']);
-  activeTuner.applyAndReload();
+  await activeTuner.applyAndReload();
   assert.equal(storage.getItem(boot.GAMEPLAY_OVERRIDES_STORAGE_KEY), null);
   assert.equal(new URL(tunedLocation.assigned.at(-1)).searchParams.has('tune'), false);
-  assert.throws(() => createGameplayTuner().applyAndReload(), /not available/);
+  await assert.rejects(createGameplayTuner().applyAndReload(), /not available/);
   const blocked = createGameplayTuner({ storage: { getItem: () => null, setItem() { throw new Error('quota'); } }, location: fakeLocation('http://x/') });
   blocked.set('gravity', 900);
-  assert.throws(() => blocked.applyAndReload(), /storage is blocked/);
+  await assert.rejects(blocked.applyAndReload(), /storage is blocked/);
+
+  // The course check: values inside their ranges can still break the courses (ball.radius 50 fails every tee), so Apply and
+  // reload checks them first. A refusal names the failing rules and stores and reloads nothing.
+  const courseLines = [
+    'Course 0: Geometry integrity [tee-near-wall] map "A" (a) putt 0: tee is 34.0 from w[0] (needs 100) {tee, w[0]}',
+    'Course 0: Geometry integrity [hole-near-wall] map "A" (a) putt 0: hole is 34.0 from w[0] (needs 65) {hole, w[0]}',
+    'Course 0: Geometry integrity [tee-near-wall] map "A" (a) putt 1: tee is 30.0 from w[2] (needs 100) {tee, w[2]}',
+    'Course 3: Geometry integrity [tee-near-wall] map "B" (b) putt 0: tee is 20.0 from w[1] (needs 100) {tee, w[1]}',
+  ];
+  const checked = [];
+  const refusingStorage = memoryStorage(), refusingLocation = fakeLocation('http://localhost:5173/');
+  const refusing = createGameplayTuner({ storage: refusingStorage, location: refusingLocation, checkCourses: async tuning => { checked.push(tuning); return courseLines; } });
+  refusing.set('ball.radius', 50);
+  await assert.rejects(refusing.applyAndReload(), error => {
+    assert.match(error.message, /^Not applied: the courses fail their checks with these values \(tee-near-wall on 2 courses, hole-near-wall on 1 course\)\./);
+    assert.ok(error.message.endsWith('First problem: ' + courseLines[0]));
+    return true;
+  });
+  assert.deepEqual(checked, [{ ball: { radius: 50 } }], 'the check gets the nested staged overrides');
+  assert.equal(refusingStorage.getItem(boot.GAMEPLAY_OVERRIDES_STORAGE_KEY), null, 'a refused apply stores nothing');
+  assert.deepEqual(refusingLocation.assigned, [], 'and does not reload');
+  assert.deepEqual(refusing.overrides, { 'ball.radius': 50 }, 'the staged edit stays for the developer to change');
+  assert.match(summarizeCourseProblems(['The course check did not finish in time']), /fail their checks with these values\. First problem: The course check did not finish in time$/);
+  const passingLocation = fakeLocation('http://localhost:5173/');
+  const passing = createGameplayTuner({ storage: memoryStorage(), location: passingLocation, checkCourses: async () => [] });
+  passing.set('ball.radius', 8);
+  await passing.applyAndReload();
+  assert.ok(new URL(passingLocation.assigned.at(-1)).searchParams.has('tune'), 'values the courses accept apply as before');
+  const clearing = createGameplayTuner({ storage: memoryStorage(), location: fakeLocation('http://localhost:5173/?tune='), checkCourses: async () => { throw new Error('shipped values need no check'); } });
+  await clearing.applyAndReload();
+
+  // A course that fails its checks while a room opens is named as such, not as an unreachable room service.
+  assert.equal(connectErrorMessage('Invalid course export:\nCourse 0: Geometry integrity [tee-near-wall] ...'), MESSAGES.courseCheckFailed);
+  assert.equal(connectErrorMessage('something else'), MESSAGES.connectFailed);
+  assert.equal(connectErrorMessage(undefined), MESSAGES.connectFailed);
 
   // Panel: an editable, grouped section replaces the read-only list; staging shows what still runs; the badge shows activity.
   const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>');
@@ -163,6 +199,19 @@ async function run() {
   assert.match(section.querySelector('.pp-tune-status').textContent, /gravity needs a number/);
   assert.equal(number.value, '700');
   panel.dispose();
+  // The panel's Apply and reload shows a course-check refusal and re-enables the button.
+  const refusingPanel = mountTuningPanel(doc, createDisplayTuner(), { gameplay: createGameplayTuner({ storage: memoryStorage(), location: fakeLocation('http://localhost/'), checkCourses: async () => courseLines }) });
+  const applyBtn = [...doc.querySelectorAll('.pp-tune-gameplay button')].find(b => b.textContent === 'Apply and reload');
+  const radiusRow = [...doc.querySelectorAll('.pp-tune-gameplay .pp-tune-row')].find(r => r.title === 'ball.radius');
+  radiusRow.querySelector('input[type=number]').value = '50';
+  radiusRow.querySelector('input[type=number]').dispatchEvent(new dom.window.Event('change'));
+  applyBtn.click();
+  assert.equal(applyBtn.disabled, true, 'disabled while the courses are checked');
+  assert.match(doc.querySelector('.pp-tune-gameplay .pp-tune-status').textContent, /Checking the courses/);
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.equal(applyBtn.disabled, false);
+  assert.match(doc.querySelector('.pp-tune-gameplay .pp-tune-status').textContent, /Not applied: .*tee-near-wall on 2 courses/);
+  refusingPanel.dispose();
   // Without a gameplay tuner the read-only list stays and nothing is editable.
   const readOnly = mountTuningPanel(doc, createDisplayTuner(), { tuning: { fields: panelTuner.fields, values: TUNING, defaults: DEFAULT_TUNING } });
   assert.ok(doc.querySelector('.pp-tune-ro'));

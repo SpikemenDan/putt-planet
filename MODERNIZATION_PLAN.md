@@ -2,7 +2,7 @@
 
 Product direction, technology choices and remaining stages. Live work is tracked in GitHub issues (docs/ISSUES.md); TASKS.md is the roadmap snapshot and PROJECT_STATUS.md records the accepted state of main.
 
-Naming: the game is now called **Putt Planet** (owner vision, 2026-11-03). The repository, package and player-visible names say Putt Planet (VIS-R, owner-approved 2026-11-25). Hosted resource names (the Cloudflare Worker, Durable Object room names) and existing storage keys, network prefixes and tooling environment variables still say putt-pals; renaming those needs separate authorization and a migration.
+Naming: the game is now called **Putt Planet** (owner vision, 2026-11-03). The repository, package and player-visible names say Putt Planet (VIS-R, owner-approved 2026-11-25). The hosted Worker, room-object names and browser storage keys are being renamed to putt-planet ([#440](https://github.com/SpikemenDan/putt-planet/issues/440), owner-approved 2026-11-29). Local tooling names (`PUTT_PALS_*` environment variables, backup folders) intentionally keep putt-pals.
 
 ## Product direction
 
@@ -164,7 +164,6 @@ Assumptions confirmed by the owner (2026-10-29): "the other person" in the redem
 Raised by the 2026-11-03 vision; nothing below is decided or scheduled.
 
 - Skins unlocking through play or an account (not needed now).
-- **Hosted-name rename** from putt-pals to putt-planet (Cloudflare Worker, room-object names, storage keys); the code, package and player-visible rename landed under VIS-R (owner-approved 2026-11-25).
 
 ### Decided 2026-11-11
 
@@ -193,6 +192,7 @@ The owner decided these for VIS-M3 (#175) on 2026-11-14. They replace "colour pi
 
 ### Decided 2026-11-29
 
+- **Hosted names become putt-planet before production ([#440](https://github.com/SpikemenDan/putt-planet/issues/440)).** The preview Worker becomes `putt-planet-rooms-preview` (a new Worker, origin and room namespace), room objects are named `putt-planet:<environment>:v<version>:<code>`, and the resume and developer-panel storage keys use `putt-planet`. The `RoomDurableObject` class and `ROOMS` binding keep their names, so no Durable Object class migration is needed. The old `putt-pals-rooms-preview` Worker is deleted after the new one is verified. Local tooling names (`PUTT_PALS_*` environment variables, backup and session folders, the `PuttPalsBackups` Drive folder) stay, so backup history is not split.
 - **Client-trusted gameplay stays ([#441](https://github.com/SpikemenDan/putt-planet/issues/441)).** Online rooms are private, invite-only friend games with no accounts, public rankings or prizes, so each browser keeps simulating its own ball and reporting its scores. The server keeps today's checks only: a score report is bound to the sender's connection, must match the room phase, must be a whole number of at least 1 and must not exceed the score cap. It does not check that the ball reached the cup, so a modified client can report false scores; that is accepted. Plausibility checks (strokes never decreasing, last position near the cup, minimum time per hole) were not chosen because they stop only casual tampering and risk rejecting real shots. Server re-simulation of shot inputs with `src/simulation` was not chosen because it needs a protocol change, power-up and hazard sync, cross-browser float determinism and more server CPU. Revisit if public matchmaking, accounts or leaderboards come into scope.
 
 ## Technology

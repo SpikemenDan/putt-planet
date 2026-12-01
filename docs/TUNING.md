@@ -195,6 +195,14 @@ modules load, so the panel never changes them in a running game. On the dev serv
   them over and `TUNING` is built from them. Invalid stored overrides are ignored as a
   whole and the panel reports why. Without `?tune`, or in production builds, stored
   overrides never apply.
+- Before reloading, "Apply and reload" loads the courses with the staged values in a
+  module worker (`src/devtools/course-check-worker.js`, a fresh module graph, so the
+  course checks see the new values). Values inside their ranges can still break every
+  course, for example `ball.radius` above about 8 puts tees and holes too close to
+  walls. If any course fails, nothing is stored or reloaded and the panel names the
+  failing integrity rules, with how many courses break each, and the first problem.
+  If a room still fails to open, the Solo lobby shows "The courses failed their
+  checks..." under Play Solo, and the full errors go to the console.
 - While overrides are active the toggle shows "TEMP PHYSICS · SOLO ONLY" and the app
   refuses to create or join party rooms, because every player must simulate the same
   physics. Custom rules (VIS-U) keep scaling from the shipped values.

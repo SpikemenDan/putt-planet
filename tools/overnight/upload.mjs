@@ -2,9 +2,10 @@
  * Upload of a verified recovery backup to the owner's private Google Drive folder through rclone, and the receipt the
  * overnight launcher requires.
  *
- * Setup (once, by the owner): install rclone, create a Drive remote with `rclone config` (scope: drive, ideally a
- * dedicated folder via root_folder_id), and set PUTT_PALS_BACKUP_REMOTE to "<remote>:<folder>", for example
- * "putt-drive:PuttPalsBackups". Credentials stay in rclone's own configuration; nothing here reads or stores them.
+ * Setup (once per contributor, docs/OVERNIGHT.md "Drive setup"): install rclone, create a Drive remote with your own
+ * OAuth client id and scope drive.file, create the folder with `rclone mkdir`, and set PUTT_PALS_BACKUP_REMOTE to
+ * "<remote>:<folder>", for example "putt-drive:PuttPalsBackups". Credentials stay in rclone's own configuration;
+ * nothing here reads or stores them.
  *
  * Never overwrites: each backup goes to its own id-named subfolder, and an existing subfolder is an error. Success means
  * `rclone check --download` compared the uploaded bytes with the local files.
@@ -16,6 +17,10 @@ import path from 'node:path';
 import { readJson, run, sha256File, writeJson } from './lib.mjs';
 
 export const RECEIPT_VERSION = 1;
+
+/** rclone NOTICE when a Drive remote has no client_id of its own; Google is retiring that shared client during 2026. */
+export const SHARED_CLIENT_ID_NOTICE = /shared Google Drive client_id/i;
+export const SHARED_CLIENT_ID_WARNING = "This rclone remote uses rclone's shared Google Drive client_id, which is being retired during 2026; uploads will stop working. Create your own client id (https://rclone.org/drive/#making-your-own-client-id) and re-authorize the remote (docs/OVERNIGHT.md).";
 
 /** rclone may be a program name or [program, ...leading args] (tests substitute a fake). */
 const invoke = (rclone, args, options) => { const [program, ...lead] = Array.isArray(rclone) ? rclone : [rclone]; return run(program, [...lead, ...args], options); };
@@ -55,10 +60,11 @@ export function uploadBackup({ dir, remote, rclone = 'rclone', now = new Date() 
 
   // Upload only the backup artifacts, not the local receipt (which does not exist yet) or verification scratch.
   const names = [...Object.keys(manifest.artifacts), 'manifest.json', 'SHA256SUMS', 'verification.json'];
+  let copied;
   const listFile = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'putt-pals-upload-')), 'files.txt');
   fs.writeFileSync(listFile, names.map(name => name + os.EOL).join(''));
   try {
-    invoke(rclone, ['copy', dir, destination, '--files-from-raw', listFile, '--immutable']);
+    copied = invoke(rclone, ['copy', dir, destination, '--files-from-raw', listFile, '--immutable']);
     const check = invoke(rclone, ['check', dir, destination, '--download', '--one-way', '--files-from-raw', listFile], { allowFail: true });
     if (check.status !== 0) throw new Error(`Upload verification failed (rclone check --download): ${(check.stderr || check.stdout || '').trim().slice(0, 500)}`);
   } finally { fs.rmSync(path.dirname(listFile), { recursive: true, force: true }); }
@@ -68,6 +74,7 @@ export function uploadBackup({ dir, remote, rclone = 'rclone', now = new Date() 
     destination, verification: 'rclone check --download (uploaded bytes compared with the local files)',
     manifestSha256: sha256File(manifestFile), head: manifest.git.head, branch: manifest.git.branch, workingTreeDigest: manifest.workingTree.digest,
     backupCreatedAt: manifest.createdAt,
+    warnings: SHARED_CLIENT_ID_NOTICE.test(copied.stderr || '') ? [SHARED_CLIENT_ID_WARNING] : [],
   };
   writeJson(path.join(dir, 'receipt.json'), receipt);
   return receipt;

@@ -115,7 +115,7 @@ The modular app's online rooms are server-owned: the browser connects over WebSo
 
 ### Hosting it online (Cloudflare)
 
-- A hosted **preview** exists on Cloudflare Workers Free (Worker `putt-pals-rooms-preview`). It was deployed under the owner's authorization and recorded in [docs/networking/CLOUDFLARE_DEPLOY.md](docs/networking/CLOUDFLARE_DEPLOY.md), together with what was and was not verified. Separate-network play is still unverified. There is **no production** deployment, and any production deployment is a Q1 task that needs the owner's authorization.
+- A hosted **preview** exists on Cloudflare Workers Free (Worker `putt-planet-rooms-preview`, replacing the earlier `putt-pals-rooms-preview` under [#440](https://github.com/SpikemenDan/putt-planet/issues/440)). It was deployed under the owner's authorization and recorded in [docs/networking/CLOUDFLARE_DEPLOY.md](docs/networking/CLOUDFLARE_DEPLOY.md), together with what was and was not verified. Separate-network play is still unverified. There is **no production** deployment, and any production deployment is a Q1 task that needs the owner's authorization.
 - Deploying or redeploying needs the owner's explicit approval of the account, plan, resource names and scopes. Do not run `wrangler login`, `whoami`, deploy, or create tokens before that approval, and never put tokens in source, chat, GitHub or logs. The step-by-step procedure, rollback and approval worksheet are in the deploy doc.
 - The pieces you can prepare without any account: `npm run build`, `node scripts/prepare-cloudflare-preview.mjs ...` (writes ignored local config, makes no network call) and `npx wrangler deploy --dry-run`. The deploy doc lists the exact commands.
 - The static site is the generated `dist/` folder over HTTPS. The Worker serves it and routes `/api/rooms/<code>/socket` to the room object. Development and preview servers bind to loopback and are not production hosts.
@@ -155,7 +155,7 @@ An overnight session lets Claude work unattended on a dedicated task branch with
 Each person sets up their own rclone remote and their own private Drive folder. Never share the rclone login between machines.
 
 1. Install rclone (`winget install Rclone.Rclone` on Windows) and open a new terminal.
-2. `rclone config`: new remote named `putt-drive`, storage type `drive`, scope **`drive.file`** (rclone can only see files it created), leave client id and secret blank, sign in with your own Google account in the browser.
+2. Create your own Google OAuth client id and secret ([rclone guide](https://rclone.org/drive/#making-your-own-client-id); rclone's shared one is being retired during 2026). Then, in your own terminal (it prints your token, so not through an assistant), `rclone config`: new remote named `putt-drive`, storage type `drive`, paste your client id and secret, scope **`drive.file`** (rclone can only see files it created), sign in with your own Google account in the browser.
 3. `rclone mkdir putt-drive:PuttPalsBackups`
 4. Tell the tools where to upload, then open a new terminal:
 
@@ -165,7 +165,7 @@ setx PUTT_PALS_BACKUP_REMOTE "putt-drive:PuttPalsBackups"
 
 5. Check: `npm run overnight:readiness` should say "Google Drive upload is configured."
 
-Notes: rclone's login token is in `%APPDATA%\rclone\rclone.conf`; keep it out of the repository and out of chat. If a token ever shows up somewhere it shouldn't, remove "rclone" at myaccount.google.com/permissions and sign in again. rclone's shared Google client id is being retired during 2026; if uploads suddenly fail, create your own client id (rclone.org/drive/#making-your-own-client-id).
+Notes: rclone's login token is in `%APPDATA%\rclone\rclone.conf`; keep it out of the repository and out of chat. If a token ever shows up somewhere it shouldn't, remove "rclone" at myaccount.google.com/permissions and sign in again. A remote made earlier without your own client id still works for now, but `upload` prints a `WARNING:` about the retiring shared client id; switch it over with the steps in [docs/OVERNIGHT.md](docs/OVERNIGHT.md) ("Drive setup").
 
 ### Each session
 

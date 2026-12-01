@@ -7,8 +7,8 @@ N4F PR #129 is accepted. Preview deployment and hosted maintenance/compatible-co
 | Item | Proposed value |
 | --- | --- |
 | Plan | Workers Free; SQLite Durable Objects; no paid upgrade |
-| Worker | `putt-pals-rooms-preview` |
-| Origin | `https://putt-pals-rooms-preview.<approved-workers-subdomain>.workers.dev` |
+| Worker | `putt-planet-rooms-preview` (renamed from `putt-pals-rooms-preview`, #440) |
+| Origin | `https://putt-planet-rooms-preview.<approved-workers-subdomain>.workers.dev` |
 | Binding / class | `ROOMS` / `RoomDurableObject`, SQLite, declarative `exports` |
 | App | Built `dist/` assets and same-origin `/api/rooms/<code>/socket` WSS |
 | Origin allowlist | Exactly the approved preview origin; no wildcard |
@@ -43,7 +43,7 @@ The zero account and `review-placeholder` are offline review inputs, not an appr
 Record these nonsecret details in the deployment approval request after the preparation PR is reviewable:
 
 1. Exact Cloudflare account display name and 32-character ID, confirmed Free plan, existing `workers.dev` subdomain, and final generated origin.
-2. Permission to create only `putt-pals-rooms-preview` and its `RoomDurableObject` SQLite namespace; record any existing resource with that name before proceeding. Stop on an unexpected existing Worker or reconciliation deletion/rename/transfer.
+2. Permission to create only `putt-planet-rooms-preview` and its `RoomDurableObject` SQLite namespace; record any existing resource with that name before proceeding. Stop on an unexpected existing Worker or reconciliation deletion/rename/transfer.
 3. Authentication path and exact resource scopes. Prefer the owner creating the empty named Worker, then supplying a short-lived per-Worker **Editor** token through the local secret environment. Otherwise first creation requires Workers product-level **Admin** in the selected account and must be explicitly approved; reduce it after creation. No zone/route/domain permission is needed for this `workers.dev` proposal. Durable Object access follows its implementing Worker. [Workers roles](https://developers.cloudflare.com/workers/authorization/workers/), [Durable Object roles](https://developers.cloudflare.com/workers/authorization/durable-objects/)
 4. Approval for two explicit publications to that same preview: maintenance baseline first, then the reviewed game build. This gives the game a rollback target with identical class lifecycle. It is a public preview URL containing invitation-only friend rooms, not an authenticated private website.
 5. Approval for the bounded hosted acceptance/restart/rollback exercise and read-only metrics inspection. No paid plan, automatic deployment, repository connection or production publication is included.
@@ -106,6 +106,12 @@ To roll back after a bad release:
 The recorded preview versions below predate current main (`PROTOCOL_VERSION` 6, `SERVER_ROOM_VERSION` 8, 24 maps). After main is deployed, version `57061c95…` is therefore an **incompatible** rollback target; use the maintenance version and step 3, or record a new compatible game version as the target.
 
 Preserve version IDs and redacted logs, never raw resume tokens, hashes, WebSocket frames, client IPs or player content in issues. Basic provider metrics should measure DO request units, active duration, SQLite rows/bytes and failures over an active game and idle retention. Compare against the dated Free estimate in N4F. There is no automatic paid upgrade, TURN fallback or automatic switch of an active game to solo. Account-wide quota exhaustion may prevent code from running at all.
+
+## Hosted rename (#440)
+
+Owner-approved on 2026-11-29: the preview moves from `putt-pals-rooms-preview` to `putt-planet-rooms-preview`. A Worker name cannot change in place, so this is a new Worker with a new workers.dev origin and a new, empty `RoomDurableObject` namespace. Rooms and resume tokens on the old Worker do not carry over; room-object names also change from `putt-pals:` to `putt-planet:`. The class name, SQLite backend and `exports` are unchanged, so no `migrations` entry is involved.
+
+Order: publish the new Worker with the procedure above (maintenance baseline, then game), verify it serves the game and a private room connects, record its IDs below, and only then delete the old Worker. Deleting `putt-pals-rooms-preview` is irreversible: it removes that Worker, its Durable Object namespace `3bf1f90737004e2186569fad5d7451b4` and every room checkpoint stored in it, and its workers.dev URL stops serving. Deployment and deletion are run by the owner; the earlier record below describes the old Worker.
 
 ## Deployment record
 

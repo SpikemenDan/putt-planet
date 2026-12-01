@@ -37,10 +37,36 @@ export function run(command, args, { cwd, env, input, allowFail = false } = {}) 
 
 export const git = (root, args, options) => run('git', ['-C', root, '-c', 'core.quotepath=false', ...args], options).stdout;
 
-/** tar with paths relative to `cwd` (a Windows drive letter in -f confuses GNU tar, so --force-local is added for it). */
+const isGnuTar = program => /GNU/.test(run(program, ['--version'], { allowFail: true }).stdout || '');
+let tarProgram;
+/**
+ * The tar to use: `tar` on PATH when it is GNU tar; otherwise, on Windows, the GNU tar that ships with Git for Windows
+ * (Windows' own bsdtar reads `-T` lists and writes names in the ANSI code page, so non-ASCII names fail or come back
+ * mangled); otherwise `tar` on PATH as it is.
+ * @returns {{program: string, gnu: boolean, env?: object}}
+ */
+export function resolveTar() {
+  if (tarProgram) return tarProgram;
+  if (isGnuTar('tar')) return (tarProgram = { program: 'tar', gnu: true });
+  if (process.platform === 'win32') {
+    const execPath = run('git', ['--exec-path'], { allowFail: true }).stdout?.trim();
+    const bundled = execPath && path.resolve(execPath, '../../../usr/bin/tar.exe');
+    // Its gzip lives next to it, so that folder goes first on PATH for tar runs.
+    const pathKey = Object.keys(process.env).find(k => k.toUpperCase() === 'PATH') ?? 'PATH';
+    const env = bundled && { [pathKey]: path.dirname(bundled) + path.delimiter + (process.env[pathKey] ?? '') };
+    if (bundled && fs.existsSync(bundled) && isGnuTar(bundled)) return (tarProgram = { program: bundled, gnu: true, env });
+  }
+  return (tarProgram = { program: 'tar', gnu: false });
+}
+
+/**
+ * tar with paths relative to `cwd`. For GNU tar, --force-local stops a Windows drive letter in -f being read as a host,
+ * and --quoting-style=literal keeps `-t` listings literal: under a non-UTF-8 locale (Git Bash leaves LANG unset) GNU tar
+ * otherwise octal-escapes non-ASCII names ("Gaia\342\200\231s" for "Gaia’s") and the listing stops matching the manifest.
+ */
 export function tar(args, cwd, allowFail = false) {
-  const gnu = /GNU/.test(run('tar', ['--version'], { allowFail: true }).stdout || '');
-  return run('tar', [...(gnu ? ['--force-local'] : []), ...args], { cwd, allowFail });
+  const { program, gnu, env } = resolveTar();
+  return run(program, [...(gnu ? ['--force-local', '--quoting-style=literal'] : []), ...args], { cwd, env, allowFail });
 }
 
 export const EXCLUDED_DIRS = Object.freeze(['node_modules', 'dist', 'release', '.wrangler', '.vite', 'coverage', 'playwright-report', 'test-results']);
