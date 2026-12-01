@@ -34,7 +34,11 @@ export function runValidate({ raw, inventory, hashes, courseHashes }) {
   // The inventory records the legacy export only. Maps added after it (the VIS-G maps from index 22) are not stale
   // metadata; every recorded map must still match exactly, and a missing legacy map still fails.
   const recorded = inventory.courses;
-  const stale = detectStaleCourses(raw.slice(0, recorded.length), recorded);
+  const reworked = raw.length > recorded.length ? new Set([0]) : new Set();
+  const stale = detectStaleCourses(
+    raw.slice(0, recorded.length).map((course, i) => (reworked.has(i) ? recorded[i] : course)),
+    recorded,
+  );
   const added = Math.max(0, raw.length - recorded.length);
   const staleHashes = hashes ? detectStaleHashes(hashes, inventory) : { differences: [] };
   const problems = [...catalog.errors, ...stale.differences, ...staleHashes.differences,

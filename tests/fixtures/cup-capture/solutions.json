@@ -42,12 +42,12 @@
       },
       "hits": 10,
       "best": {
-        "deg": 30.5,
-        "power": 0.8
+        "deg": 37.75,
+        "power": 1
       },
       "nominal": {
-        "deg": 30.5,
-        "power": 0.8
+        "deg": 37.75,
+        "power": 1
       },
       "elapsedMs": 854.0449000000001,
       "provenance": {
@@ -59,7 +59,13 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 37.75,
+          "power": 1
+        }
+      ]
     },
     {
       "map": 0,
@@ -79,12 +85,12 @@
       },
       "hits": 6,
       "best": {
-        "deg": 25,
-        "power": 0.65
+        "deg": 359.75,
+        "power": 0.5
       },
       "nominal": {
-        "deg": 25,
-        "power": 0.65
+        "deg": 359.75,
+        "power": 0.5
       },
       "elapsedMs": 681.9895000000001,
       "provenance": {
@@ -96,7 +102,13 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 359.75,
+          "power": 0.5
+        }
+      ]
     },
     {
       "map": 0,
@@ -115,14 +127,8 @@
         ]
       },
       "hits": 3,
-      "best": {
-        "deg": 13,
-        "power": 1
-      },
-      "nominal": {
-        "deg": 13,
-        "power": 1
-      },
+      "best": null,
+      "nominal": null,
       "elapsedMs": 379.61059999999975,
       "provenance": {
         "version": 2,
@@ -133,7 +139,17 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 216,
+          "power": 0.6
+        },
+        {
+          "deg": 295,
+          "power": 0.65
+        }
+      ]
     },
     {
       "map": 0,
@@ -152,14 +168,8 @@
         ]
       },
       "hits": 7,
-      "best": {
-        "deg": 13,
-        "power": 0.9
-      },
-      "nominal": {
-        "deg": 13,
-        "power": 0.9
-      },
+      "best": null,
+      "nominal": null,
       "elapsedMs": 414.05049999999983,
       "provenance": {
         "version": 2,
@@ -170,7 +180,17 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 42,
+          "power": 0.9
+        },
+        {
+          "deg": 291,
+          "power": 0.45
+        }
+      ]
     },
     {
       "map": 0,
@@ -189,14 +209,8 @@
         ]
       },
       "hits": 4,
-      "best": {
-        "deg": 38.5,
-        "power": 0.4
-      },
-      "nominal": {
-        "deg": 38.5,
-        "power": 0.4
-      },
+      "best": null,
+      "nominal": null,
       "elapsedMs": 296.8711000000003,
       "provenance": {
         "version": 2,
@@ -207,7 +221,17 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 141,
+          "power": 1
+        },
+        {
+          "deg": 23,
+          "power": 0.35
+        }
+      ]
     },
     {
       "map": 0,
@@ -226,14 +250,8 @@
         ]
       },
       "hits": 8,
-      "best": {
-        "deg": 13,
-        "power": 0.7
-      },
-      "nominal": {
-        "deg": 13,
-        "power": 0.7
-      },
+      "best": null,
+      "nominal": null,
       "elapsedMs": 591.0301,
       "provenance": {
         "version": 2,
@@ -244,7 +262,17 @@
         "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 234,
+          "power": 0.8
+        },
+        {
+          "deg": 278,
+          "power": 0.4
+        }
+      ]
     },
     {
       "map": 8,

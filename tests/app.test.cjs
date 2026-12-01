@@ -119,15 +119,18 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       clients.push(c);
       return c;
     }
-    /** Every listed client shoots the recorded robust shot for the current putt once it can. */
+    /** Every listed client shoots the recorded robust route for the current putt once it can. */
     async function playPutt(list, { skip = [] } = {}) {
       const s = list[0].snapshot;
       const { mapIndex, puttIndex, roundNumber } = s;
-      for (const c of list) {
-        if (skip.includes(c)) continue;
-        await until(() => c.ready() && c.snapshot.roundNumber === roundNumber, 20000, `${c.name} ready for putt ${puttIndex}`);
-        const shot = best(mapIndex, puttIndex);
-        await c.shoot(shot.deg, shot.power);
+      const entry = solver.results.find(r => r.map === mapIndex && r.putt === puttIndex);
+      const route = entry.route || [entry.best];
+      for (const shot of route) {
+        for (const c of list) {
+          if (skip.includes(c)) continue;
+          await until(() => c.ready() && c.snapshot.roundNumber === roundNumber, 20000, `${c.name} ready for putt ${puttIndex}`);
+          await c.shoot(shot.deg, shot.power);
+        }
       }
       return { mapIndex, puttIndex, roundNumber };
     }
@@ -353,7 +356,8 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       assert.equal(ana.app.renderer.course, before, 'shooting does not rebuild the course');
       // The session records the putt, then (solo) advances at once, so watch the recorded scores.
       await W.until(() => ana.snapshot.players.solo.scores.length > k, 30000, 'sink ' + k);
-      assert.equal(ana.snapshot.players.solo.scores[k].score, 1, `putt ${k + 1} is a hole in one`);
+      const expected = k < 2 ? 1 : 2;
+      assert.equal(ana.snapshot.players.solo.scores[k].score, expected, `putt ${k + 1} scores ${expected}`);
       if (k === 0) {
         assert.equal(ana.text('[data-ui=game] [role=status]'), 'Hole in one!');
         assert.equal(ana.app.store.getSnapshot().cardOpen, true, 'scorecard opens on sinking (legacy)');
@@ -363,14 +367,14 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       }
     }
     await W.until(() => ana.shown('[data-ui=results]'), 10000, 'results');
-    assert.equal(ana.text('[data-ui=results] p'), 'Switchback Garden: Ana 6 (-6). Map winner: Ana.');
+    assert.equal(ana.text('[data-ui=results] p'), 'Switchback Garden: Ana 10 (-7). Map winner: Ana.');
     assert.equal(ana.text('[data-ui=results] button'), 'Back to lobby');
     assert.equal(transitions, 5);
     await W.run(20000);
     const sounds = tracked(ana);
     const count = t => sounds.filter(s => s === t).length;
-    assert.equal(count('shot'), 6); assert.equal(count('sink'), 6); assert.equal(count('putt_change'), 5);
-    assert.equal(count('banner:hio'), 6, 'hole-in-one fanfare per putt');
+    assert.equal(count('shot'), 10); assert.equal(count('sink'), 6); assert.equal(count('putt_change'), 5);
+    assert.equal(count('banner:hio'), 2, 'hole-in-one fanfare for the two aces');
     assert.ok(count('ui:click') >= 3, 'menu buttons click');
     assert.equal(count('turn_ready'), 1, 'one your-turn cue at the start of the map, none between its putts');
     assert.ok(count('banner:event') >= 7, 'putt banners and the map winner banner');
@@ -429,9 +433,9 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       await W.until(() => ana.snapshot.players.solo.scores.length > k, 30000, 'sink');
     }
     await W.until(() => ana.shown('[data-ui=results]'), 10000, 'results');
-    assert.equal(ana.text('[data-ui=results] p'), 'Switchback Garden: Ana 10 (-2). Practice round finished.');
-    // Cells 5* 1 1 1 1 1, total 10, −2 against par 12, five holes in one, one timeout.
-    assert.equal(ana.$('[data-ui=results] table tbody tr').textContent.replace(/\s/g, ''), '1.Ana(you)5*1111110-251');
+    assert.equal(ana.text('[data-ui=results] p'), 'Switchback Garden: Ana 14 (-3). Practice round finished.');
+    // Cells 5* 1 2 2 2 2, total 14, −3 against par 17, one hole in one, one timeout.
+    assert.equal(ana.$('[data-ui=results] table tbody tr').textContent.replace(/\s/g, ''), '1.Ana(you)5*1222214-311');
     await ana.click('Pick another map');
     assert.ok(ana.shown('[data-ui=map-select]'));
     await ana.dispose();
@@ -443,9 +447,9 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     const ana = await W.client('Ana');
     await ana.solo('putt_practice');
     await ana.click(ana.$('[data-ui=map-select] button[data-v]'));
-    await ana.click('Putt 3 · Par 2');
+    await ana.click('Putt 3 · Par 3');
     await W.until(() => ana.ready() && ana.putt.puttIndex === 2, 10000, 'putt 3');
-    assert.equal(ana.text('[data-ui=hud-info]'), 'Switchback Garden · PUTT 3/6 · PAR 2 · STROKES 0 · PRACTICE');
+    assert.equal(ana.text('[data-ui=hud-info]'), 'Switchback Garden · PUTT 3/6 · PAR 3 · STROKES 0 · PRACTICE');
     assert.equal(ana.app.view.rig.transitioning, false, 'no arc in putt practice');
     const round = ana.snapshot.roundNumber;
     await W.playPutt([ana]);
@@ -695,7 +699,8 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       const scenes = [THREE].map(T => {
         // V1a #58: the legacy style, as on r128; the toon layout is compared with it in render-modern.test.cjs.
         const library = createMaterialLibrary({ THREE: T, createCanvas: canvas, random: () => 0.5, style: 'legacy' });
-        const build = buildCourseScene({ library, course: definitions[map], puttIndex: 0 });
+        const course = map === 0 ? require('./support/legacy-reference.cjs').arenas()['Switchback Garden'].course : definitions[map];
+        const build = buildCourseScene({ library, course, puttIndex: 0 });
         const d = describe(build.group);
         build.dispose(); library.dispose();
         return JSON.parse(JSON.stringify(d)); // same-realm plain data (the embedded build lives in a jsdom realm)
@@ -865,14 +870,15 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     assert.deepEqual([putt.player.x, putt.player.y], data.definitions[0].putts[0].tee, 'restores previous shot location');
 
     // Auto reset remains active after 25s of moving stall
-    putt.player.x = 500;
-    putt.player.y = 500;
-    putt.player.prevPosition = [500, 500, 0];
+    putt.player.x = 120;
+    putt.player.y = 100;
+    putt.player.prevPosition = [120, 100, 0];
     putt.player.mode = 'play';
     putt.player.moving = true;
     let autoResetToast = null;
     for (let i = 0; i < 550; i++) {
       mockTime += 50;
+      putt.player.vx = 10;
       putt.player.moving = true; // keep moving to simulate stall
       const res = putt.frame(mockTime, 0.05);
       if (res.toasts.length) autoResetToast = res.toasts[0];

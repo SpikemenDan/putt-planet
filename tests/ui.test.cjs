@@ -1479,7 +1479,7 @@ function fakeClock() {
     snap = t.session.getSnapshot();
     assert.equal(snap.phase, 'results');
     const text = t.within('[data-ui=results] p').textContent;
-    assert.match(text, /Standings after map 3\/3: Ana -9 · Ben -5\. OVERALL CHAMPION: Ana!$/);
+    assert.match(text, /Standings after map 3\/3: Ana -14 · Ben -10\. OVERALL CHAMPION: Ana!$/);
     assert.equal(t.within('[data-ui=results] button').textContent, 'Back to lobby');
     const seen = [];
     for (let i = 0; i < 10; i++) { seen.push(t.within('[data-ui=banner]').textContent); await t.step(1000); }
@@ -1557,7 +1557,7 @@ function fakeClock() {
       await t.send({ type: 'REPORT_SCORE', playerId: 'host', roundNumber: s.roundNumber, puttIndex: s.puttIndex, strokes: 2 });
       await t.step(5000);
     }
-    assert.equal(t.within('[data-ui=results] p').textContent, 'Switchback Garden: Ana 12 (E). Practice round finished.');
+    assert.equal(t.within('[data-ui=results] p').textContent, 'Switchback Garden: Ana 12 (-5). Practice round finished.');
     assert.equal(t.within('[data-ui=results] button').textContent, 'Pick another map');
     assert.equal(t.within('[data-ui=banner]').textContent, 'PRACTICE DONESWITCHBACK GARDEN');
     await click(t.within('[data-ui=results] button'));
