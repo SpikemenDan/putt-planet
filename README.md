@@ -155,7 +155,7 @@ An overnight session lets Claude work unattended on a dedicated task branch with
 Each person sets up their own rclone remote and their own private Drive folder. Never share the rclone login between machines.
 
 1. Install rclone (`winget install Rclone.Rclone` on Windows) and open a new terminal.
-2. `rclone config`: new remote named `putt-drive`, storage type `drive`, scope **`drive.file`** (rclone can only see files it created), leave client id and secret blank, sign in with your own Google account in the browser.
+2. Create your own Google OAuth client id and secret ([rclone guide](https://rclone.org/drive/#making-your-own-client-id); rclone's shared one is being retired during 2026). Then, in your own terminal (it prints your token, so not through an assistant), `rclone config`: new remote named `putt-drive`, storage type `drive`, paste your client id and secret, scope **`drive.file`** (rclone can only see files it created), sign in with your own Google account in the browser.
 3. `rclone mkdir putt-drive:PuttPalsBackups`
 4. Tell the tools where to upload, then open a new terminal:
 
@@ -165,7 +165,7 @@ setx PUTT_PALS_BACKUP_REMOTE "putt-drive:PuttPalsBackups"
 
 5. Check: `npm run overnight:readiness` should say "Google Drive upload is configured."
 
-Notes: rclone's login token is in `%APPDATA%\rclone\rclone.conf`; keep it out of the repository and out of chat. If a token ever shows up somewhere it shouldn't, remove "rclone" at myaccount.google.com/permissions and sign in again. rclone's shared Google client id is being retired during 2026; if uploads suddenly fail, create your own client id (rclone.org/drive/#making-your-own-client-id).
+Notes: rclone's login token is in `%APPDATA%\rclone\rclone.conf`; keep it out of the repository and out of chat. If a token ever shows up somewhere it shouldn't, remove "rclone" at myaccount.google.com/permissions and sign in again. A remote made earlier without your own client id still works for now, but `upload` prints a `WARNING:` about the retiring shared client id; switch it over with the steps in [docs/OVERNIGHT.md](docs/OVERNIGHT.md) ("Drive setup").
 
 ### Each session
 
