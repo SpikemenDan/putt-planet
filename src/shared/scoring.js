@@ -7,17 +7,21 @@ import { DEFAULT_PAR, DEFAULT_PENALTY } from './constants.js';
 import { TUNING } from './tuning.js';
 
 /**
- * Calculates missed hole score for a player who missed a hole (disconnected or late arrival).
- * Formula: maxHoleScore + missedHolePenalty.
+ * Calculates the score for a hole a player missed (disconnected past the hole's close, or arrived late).
+ * Owner decision 2026-11-29 (#444): par + the hole's timeout penalty + missedHolePenalty, never less than the
+ * strokes already taken on the hole. Always exactly missedHolePenalty worse than timing out on the same hole,
+ * so missing play never improves a score. Example: a missed par 3 with timeout penalty 3 scores 3 + 3 + 2 = 8.
  *
- * @param {number} [maxHoleScore=TUNING.scoring.maxHoleScore]
- * @param {number} [penalty=TUNING.scoring.missedHolePenalty]
+ * @param {number} [par=DEFAULT_PAR] Putt par
+ * @param {number} [penalty=DEFAULT_PENALTY] The putt's timeout penalty
+ * @param {number} [missedPenalty=TUNING.scoring.missedHolePenalty] Extra strokes for missing the hole (room rule)
+ * @param {number} [strokes=0] Strokes already taken on the hole
  * @returns {number} Final recorded score for the missed hole
  */
-export function calculateMissedHoleScore(maxHoleScore = TUNING.scoring.maxHoleScore, penalty = TUNING.scoring.missedHolePenalty) {
-  const safeMax = Math.max(1, Number.isFinite(Number(maxHoleScore)) ? Number(maxHoleScore) : TUNING.scoring.maxHoleScore);
-  const safePenalty = Math.max(0, Number.isFinite(Number(penalty)) ? Number(penalty) : TUNING.scoring.missedHolePenalty);
-  return safeMax + safePenalty;
+export function calculateMissedHoleScore(par = DEFAULT_PAR, penalty = DEFAULT_PENALTY, missedPenalty = TUNING.scoring.missedHolePenalty, strokes = 0) {
+  const extra = Number.isFinite(Number(missedPenalty)) && missedPenalty !== null && missedPenalty !== '' ? Math.max(0, Number(missedPenalty)) : TUNING.scoring.missedHolePenalty;
+  const safeStrokes = Number.isFinite(Number(strokes)) && strokes !== null && strokes !== '' ? Math.max(0, Number(strokes)) : 0;
+  return Math.max(safeStrokes, calculateTimeoutScore(0, par, penalty) + extra);
 }
 
 /**
@@ -49,7 +53,7 @@ export function isTimeoutScore(scoreEntry) {
 
 /**
  * Formats a score entry for the scorecard UI.
- * e.g., 1 -> "1", timeout 5 with par 2 + pen 3 -> "2+3*", or missed hole -> "12!"
+ * e.g., 1 -> "1", timeout 5 with par 2 + pen 3 -> "2+3*", or missed par 3 (pen 3, missed +2) -> "8!"
  *
  * @param {number} score Recorded numerical score
  * @param {boolean} timedOut Whether this was scored via timeout

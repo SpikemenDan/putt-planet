@@ -4,7 +4,6 @@ import { createInitialSessionState, GameModes, lobbyWinner, resolveVote, resolve
 import { STARTER_COURSE_INDICES, MAX_PLAYERS, MAX_PLAYER_NAME_LENGTH, VOTING_COUNTDOWN_SECONDS, LAUNCH_COUNTDOWN_MS, LAUNCH_LANDING_MS } from '../shared/constants.js';
 import { PLAYER_COLOR_COUNT, isColorIndex } from '../shared/colors.js';
 import { calculateTimeoutScore, calculateMissedHoleScore } from '../shared/scoring.js';
-import { TUNING } from '../shared/tuning.js';
 import { DEFAULT_RULES, holeLimitSeconds, seriesMaps, validateRules } from '../shared/rules.js';
 import { createCourseDocument, validateCourseDocument } from '../courses/document.js';
 import { createPongSession } from './pong.js';
@@ -56,15 +55,51 @@ export function createRoomSession({ hostId, controllerId = hostId, hostName = 'H
   const hasVotes = c => ids(c).some(id => Number.isInteger(c.votes[id]));
   const everyoneVoted = c => ids(c).length > 0 && ids(c).every(id => Number.isInteger(c.votes[id]));
   const timeoutScore = (c, p) => Math.max(p.strokes, calculateTimeoutScore(p.strokes, rule(c).par, rule(c).penalty));
-  const missedScore = c => calculateMissedHoleScore(TUNING.scoring.maxHoleScore, c.rules.missedHolePenalty);
+  // A missed hole (owner, 2026-11-29, #444/#445): par + the hole's timeout penalty + the room's missed-hole penalty,
+  // never less than the strokes already taken on it. Every missed path (closed while away, rejoin after the hole
+  // closed, late arrival, earlier maps of a tournament) scores through here.
+  const missedEntry = (c, mapIndex, puttIndex, strokes = 0) => {
+    const { par, penalty } = courseData[mapIndex].putts[puttIndex];
+    return { score: calculateMissedHoleScore(par, penalty, c.rules.missedHolePenalty, strokes), timedOut: true, par, penalty, missed: true };
+  };
+  const missedScore = (c, strokes = 0) => missedEntry(c, c.mapIndex, c.puttIndex, strokes).score;
+  // Standings for a player who was never scored on this series' completed maps: every hole of each one is missed.
+  const missedMapsTotal = (c, name) => {
+    let total = 0, par = 0;
+    for (const mapIndex of c.completedMaps) {
+      courseData[mapIndex].putts.forEach((_, k) => { const entry = missedEntry(c, mapIndex, k); total += entry.score; par += entry.par; });
+    }
+    return { name, total, par, wins: 0 };
+  };
+  const withMissedMaps = (c, roster) => {
+    if (c.completedMaps.length === 0) return c.totals;
+    const totals = { ...c.totals };
+    for (const id of roster) if (!own(totals, id) && own(c.players, id)) totals[id] = missedMapsTotal(c, c.players[id].name);
+    return totals;
+  };
+  // A player entering a hole already under way: earlier holes of this map they have no score for are missed; the open
+  // hole is theirs to play with the time left on the shared clock, or missed too once its timer has run out.
+  const enterLate = (c, player) => {
+    const scores = [...player.scores];
+    for (let k = scores.length; k < c.puttIndex; k++) scores.push(missedEntry(c, c.mapIndex, k));
+    return {
+      ...player, scores, strokes: 0,
+      ...(isHoleTimerExpired(c)
+        ? { done: true, timedOut: true, missed: true, score: missedScore(c) }
+        : { done: false, timedOut: false, missed: false, score: null }),
+    };
+  };
   const isHoleTimerExpired = c => Number.isFinite(c.roundStartTime) && c.roundLimitSeconds > 0 && clock.now() >= c.roundStartTime + c.roundLimitSeconds * 1000;
   const scoreTotal = (c, id) => BigInt(c.totals[id]?.total ?? 0)
     + c.players[id].scores.reduce((total, entry) => total + BigInt(entry?.score ?? 0), 0n);
   const remainingScoreCapacity = (c, id) => Number(maxSafeTotal - scoreTotal(c, id));
   const scoreFitsTotal = (c, id, score) => BigInt(score) <= maxSafeTotal - scoreTotal(c, id);
+  // A tournament player who dropped out stays on the next map's roster (owner, 2026-11-29, #445), so every hole they
+  // miss while away scores as missed and they can rejoin into play. Server rooms remove a player whose seat expired.
   const newMapRoster = c => [...new Set([
     ...(serverOwned ? c.roster.filter(id => isReserved(id)) : []),
     ...ids(c),
+    ...c.roster.filter(id => own(c.players, id) && own(c.totals, id)),
   ])];
   const fresh = (id, name, color, token) => ({ id, name, color, ...(token ? { token } : {}), connected: true, strokes: 0, done: false, timedOut: false, missed: false, score: null, scores: [] });
   // Colours held by other players: connected, reserved (server seats), or on the current roster. A disconnected
@@ -88,6 +123,8 @@ export function createRoomSession({ hostId, controllerId = hostId, hostName = 'H
       roster: newMap ? newMapRoster(c) : c.roster,
       players: resetPlayers(c, newMap), votes: {}, votingDeadline: 0,
     };
+    // Someone who joined between maps of a tournament starts with every hole of the earlier maps missed (#445).
+    if (newMap) nextRound.totals = withMissedMaps(c, nextRound.roster);
     if (c.mode === GameModes.PONG) {
       const roster = newMap ? newMapRoster(c) : c.roster;
       const homeId = roster[0] || controller(c);
@@ -104,7 +141,7 @@ export function createRoomSession({ hostId, controllerId = hostId, hostName = 'H
       ...p.scores,
       (p.done || p.connected || (serverOwned && isReserved(id)))
         ? { score: p.score ?? timeoutScore(c, p), timedOut: p.timedOut || !p.done, par: rule(c).par, penalty: rule(c).penalty, ...(p.missed ? { missed: true } : {}) }
-        : { score: missedScore(c), timedOut: true, par: rule(c).par, penalty: c.rules.missedHolePenalty, missed: true }
+        : missedEntry(c, c.mapIndex, c.puttIndex, p.strokes)
     ] : p.scores,
   }])) };
   const finishMap = c => {
@@ -197,57 +234,31 @@ export function createRoomSession({ hostId, controllerId = hostId, hostName = 'H
         const inPlay = c.roster.length > 0 && c.roundStartTime > 0 && (!c.last || c.last.mapIndex !== c.mapIndex || c.roundNumber > c.completedMaps.length * 6);
         if (own(c.players, e.playerId)) {
           const existing = c.players[e.playerId];
-          const timerExpired = inPlay && isHoleTimerExpired(c);
-          const missedCurrent = inPlay && timerExpired && !existing.done && c.roster.includes(e.playerId);
+          const back = { ...existing, name: e.name, connected: true, ...(token && !existing.token ? { token } : {}) };
+          if (inPlay && !practice(c) && !c.roster.includes(e.playerId)) {
+            // Back after their seat left the roster (or they never played this map): a late arrival (#445).
+            const roster = [...c.roster, e.playerId];
+            const players = { ...c.players, [e.playerId]: enterLate(c, back) };
+            return { roster, players, totals: withMissedMaps({ ...c, players }, [e.playerId]) };
+          }
+          // Holes that closed while away were scored missed when they closed. The rejoin timer kept running on the
+          // shared room clock (#444): an open hole is played with the time left; once it has run out it is missed too.
+          const missedCurrent = inPlay && isHoleTimerExpired(c) && !existing.done;
           return {
             players: {
               ...c.players,
               [e.playerId]: {
-                ...existing,
-                name: e.name,
-                connected: true,
-                ...(token && !existing.token ? { token } : {}),
-                ...(missedCurrent ? { done: true, timedOut: true, missed: true, score: missedScore(c) } : {}),
+                ...back,
+                ...(missedCurrent ? { done: true, timedOut: true, missed: true, score: missedScore(c, existing.strokes) } : {}),
               },
             },
           };
         }
         const color = pickColor(c, e.playerId, e.color);
         if (inPlay) {
-          const timerExpired = isHoleTimerExpired(c);
-          const scores = [];
-          for (let k = 0; k < c.puttIndex; k++) {
-            scores.push({ score: missedScore(c), timedOut: true, missed: true, par: courseData[c.mapIndex].putts[k].par, penalty: c.rules.missedHolePenalty });
-          }
-          let newPlayer;
-          if (timerExpired) {
-            scores.push({ score: missedScore(c), timedOut: true, missed: true, par: courseData[c.mapIndex].putts[c.puttIndex].par, penalty: c.rules.missedHolePenalty });
-            newPlayer = {
-              id: e.playerId, name: e.name, color, ...(token ? { token } : {}), connected: true,
-              strokes: 0, done: true, timedOut: true, missed: true, score: missedScore(c), scores,
-            };
-          } else {
-            newPlayer = {
-              id: e.playerId, name: e.name, color, ...(token ? { token } : {}), connected: true,
-              strokes: 0, done: false, timedOut: false, score: null, scores,
-            };
-          }
-          let totals = { ...c.totals };
-          if (c.completedMaps.length > 0) {
-            let missedTotal = 0, missedPar = 0;
-            for (const mapIdx of c.completedMaps) {
-              for (const p of courseData[mapIdx].putts) {
-                missedTotal += missedScore(c);
-                missedPar += p.par;
-              }
-            }
-            totals[e.playerId] = { name: e.name, total: missedTotal, par: missedPar, wins: 0 };
-          }
-          return {
-            roster: [...c.roster, e.playerId],
-            players: { ...c.players, [e.playerId]: newPlayer },
-            totals,
-          };
+          // Late arrival (#444/#445): earlier holes of this map and every hole of earlier tournament maps are missed.
+          const players = { ...c.players, [e.playerId]: enterLate(c, fresh(e.playerId, e.name, color, token)) };
+          return { roster: [...c.roster, e.playerId], players, totals: withMissedMaps({ ...c, players }, [e.playerId]) };
         }
         return {
           players: { ...c.players, [e.playerId]: fresh(e.playerId, e.name, color, token) },

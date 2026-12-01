@@ -11,7 +11,7 @@
  * ranges can still break every course (a ball too big for the tees), and the game would then fail to start.
  */
 
-import { DEFAULT_TUNING, TUNING, TUNING_FIELDS, TUNING_STARTUP, createTuning } from '../shared/tuning.js';
+import { DEFAULT_TUNING, TUNING, TUNING_FIELDS, TUNING_STARTUP, createTuning, isRetiredTuningValue } from '../shared/tuning.js';
 import { GAMEPLAY_OVERRIDES_PARAM, GAMEPLAY_OVERRIDES_STORAGE_KEY, GAMEPLAY_OVERRIDES_VERSION, readStoredOverrides } from './tuning-boot.js';
 
 const FIELDS = new Map(TUNING_FIELDS.map(([path, min, max]) => [path, { min, max }]));
@@ -35,6 +35,7 @@ function leaves(obj, prefix = '', out = []) {
 function flatten(nested) {
   const flat = {};
   for (const [path, value] of leaves(nested)) {
+    if (!FIELDS.has(path) && isRetiredTuningValue(path, value)) continue; // an older export: accepted, no longer applies
     if (!FIELDS.has(path)) throw new Error('Invalid tuning: unknown field ' + path);
     if (value !== read(DEFAULT_TUNING, path)) flat[path] = value;
   }

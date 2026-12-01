@@ -47,7 +47,7 @@ export const CUSTOM_RULES = Object.freeze([
     ['Map', 'Maps'], LONG_SERIES_MAPS, 'That many maps might make the game too long.'),
   select('holeTimer', 'match', 'Time Per Hole', 'Time allowed for each hole.',
     HOLE_TIMERS.map(s => ({ value: s, label: s === 0 ? 'Course' : s / 60 + ' min' })), 0),
-  slider('missedHolePenalty', 'match', 'Missed Hole Penalty', 'Extra strokes on top of the maximum for a hole you miss.', 0, 5, 1, DEFAULT_TUNING.scoring.missedHolePenalty, 'strokes'),
+  slider('missedHolePenalty', 'match', 'Missed Hole Penalty', 'Extra strokes on top of par + the timeout penalty for a hole you miss.', 0, 5, 1, DEFAULT_TUNING.scoring.missedHolePenalty, 'strokes'),
   slider('shotPower', 'shots', 'Shot Power', 'How fast a full-power putt leaves.', 50, 150, 5, 100, '%'),
   select('aimWobble', 'shots', 'Aim Sway', 'How far the aim arrow sways on hard shots.',
     [{ value: 'off', label: 'Off' }, { value: 'low', label: 'Low' }, { value: 'normal', label: 'Normal' }, { value: 'high', label: 'High' }], 'normal'),

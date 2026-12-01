@@ -131,9 +131,21 @@ export const TUNING_FIELDS = Object.freeze([
   ['aim.guideMinCharge', 0, 1, 'Below this charge no aim guide is drawn.'],
   ['aim.shotMinCharge', 0, 1, 'Below this charge a release cancels the shot.'],
 
-  ['scoring.maxHoleScore', 1, 50, 'Configured maximum strokes for a missed hole before penalty.'],
-  ['scoring.missedHolePenalty', 0, 50, 'Penalty strokes added to the maximum hole score for a missed hole.'],
+  ['scoring.missedHolePenalty', 0, 50, 'Extra strokes on top of par + the hole timeout penalty for a missed hole (#444).'],
 ]);
+
+/**
+ * Fields that no longer exist, with their old ranges. Saved override files may still name them: a valid old value is
+ * accepted and ignored, so those files keep loading. scoring.maxHoleScore went when missed holes became par-based (#444).
+ */
+export const RETIRED_TUNING_FIELDS = Object.freeze([
+  ['scoring.maxHoleScore', 1, 50],
+]);
+/** Whether `path` is a retired field and `value` was valid for it. */
+export function isRetiredTuningValue(path, value) {
+  const field = RETIRED_TUNING_FIELDS.find(([p]) => p === path);
+  return !!field && typeof value === 'number' && Number.isFinite(value) && value >= field[1] && value <= field[2];
+}
 
 /** Today's shipped values. */
 export const DEFAULT_TUNING = {
@@ -165,7 +177,7 @@ export const DEFAULT_TUNING = {
     fullPullPx: 380, canvasPullFraction: 0.18, dragRadiansPerPx: 0.006, keyStep: 0.06,
     guideMinCharge: 0.015, shotMinCharge: 0.025,
   },
-  scoring: { maxHoleScore: 10, missedHolePenalty: 2 },
+  scoring: { missedHolePenalty: 2 },
   // Owner, 2026-11-11, accepted after playtest 2026-11-12: Gaia 700 (gravity above), Ares 490, Luna 315 (1.0, 0.7, 0.45).
   worlds: { ares: { gravity: 490 }, luna: { gravity: 315 } },
 };
@@ -221,7 +233,7 @@ function unknownFields(obj, prefix = '') {
   const out = [];
   for (const [k, v] of Object.entries(obj)) {
     const path = prefix ? prefix + '.' + k : k;
-    if (isObj(v)) out.push(...unknownFields(v, path)); else if (!known.has(path)) out.push(path);
+    if (isObj(v)) out.push(...unknownFields(v, path)); else if (!known.has(path) && !isRetiredTuningValue(path, v)) out.push(path);
   }
   return out;
 }

@@ -150,8 +150,8 @@ const FLAT = { tee: [0, 0], hole: [10000, 10000], tiles: [[-20000, -20000, 40000
   assert.equal(timed.send('JOIN_ROOM', { name: 'Late' }, 'late'), true);
   const late = timed.state().players.late;
   assert.equal(late.missed, true);
-  assert.equal(late.score, 10 + 5, 'missed hole scores the maximum plus the rules penalty');
-  assert.equal(late.scores[0].penalty, 5);
+  assert.equal(late.score, 2 + 3 + 5, 'missed hole scores par + timeout penalty + the rules penalty (#444)');
+  assert.deepEqual(late.scores, [], 'the open hole is recorded once, when it closes');
   assert.deepEqual(timed.state().rules, { ...STD, holeTimer: 300, missedHolePenalty: 5, powerups: false }, 'rules never change during a match');
 
   const lobby = open({ rules: { ...STD, lunaGravity: 60 } });

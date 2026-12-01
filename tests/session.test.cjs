@@ -6,6 +6,7 @@ const assert = require('node:assert/strict');
   const { createCourseDocument } = await import('../src/courses/index.js');
   const { GameModes, resolveVote } = await import('../src/shared/session.js');
   const courses = createCourseDocument().courses;
+  const scoring = await import('../src/shared/scoring.js');
   const sessions = [];
   const make = (guests = [], options = {}) => {
     const clock = new SimulatedClock();
@@ -210,7 +211,7 @@ const assert = require('node:assert/strict');
     assert.equal(f.state().puttIndex, 1);
     assert.ok(f.state().players.a.scores[0], 'a has score recorded');
     assert.equal(f.state().players.a.scores[0].missed, true, 'disconnected player scored missed hole');
-    assert.equal(f.state().players.a.scores[0].score, 12, 'missed hole scores max + penalty (10 + 2)');
+    assert.equal(f.state().players.a.scores[0].score, 2 + 3 + 2, 'missed hole scores par + timeout penalty + missed-hole penalty (#444)');
     assert.equal(f.state().players.late.scores[0].score, 3, 'late join completed putt 0');
   });
   run('VIS-D: rejoin before hole close resumes strokes; duplicate/forged token rejected; hole close scores penalty (#162)', () => {
@@ -245,7 +246,7 @@ const assert = require('node:assert/strict');
     assert.equal(session.send({ type: 'REPORT_SCORE', playerId: 'host', roundNumber: 2, puttIndex: 1, strokes: 2 }), true);
     assert.equal(session.getSnapshot().puttIndex, 2);
     assert.equal(session.getSnapshot().players.b.scores[1].missed, true, 'missed hole when closed while disconnected');
-    assert.equal(session.getSnapshot().players.b.scores[1].score, 12);
+    assert.equal(session.getSnapshot().players.b.scores[1].score, 2 + 3 + 2, 'par 2 + penalty 3 + missed 2');
   });
   run('VIS-D: late arrival enters with penalties for earlier missed holes and never improves score (#162)', () => {
     const f = make(); start(f);
@@ -259,9 +260,124 @@ const assert = require('node:assert/strict');
     assert.equal(s.players.latecomer.scores.length, 2, 'received 2 earlier missed-hole scores');
     assert.equal(s.players.latecomer.scores[0].missed, true);
     assert.equal(s.players.latecomer.scores[1].missed, true);
-    assert.equal(s.players.latecomer.scores[0].score, 12);
-    assert.equal(s.players.latecomer.scores[1].score, 12);
+    assert.equal(s.players.latecomer.scores[0].score, 7, 'par 2 + penalty 3 + missed 2');
+    assert.equal(s.players.latecomer.scores[1].score, 7);
     assert.equal(s.roster.includes('latecomer'), true, 'active on current putt 2');
+  });
+  // Owner decisions 2026-11-29 (#444, #445): a missed hole scores max(strokes taken, par + timeout penalty + missedHolePenalty).
+  const missedOf = (mapIndex, k, penalty = 2) => courses[mapIndex].putts[k].par + courses[mapIndex].putts[k].penalty + penalty;
+  const missedMap = (mapIndex, penalty = 2) => courses[mapIndex].putts.reduce((sum, _, k) => sum + missedOf(mapIndex, k, penalty), 0);
+  const parOf = mapIndex => courses[mapIndex].putts.reduce((sum, p) => sum + p.par, 0);
+  const finishHole = f => { const s = f.state(); for (const id of s.roster.filter(id => s.players[id].connected && !s.players[id].done)) assert.equal(score(f, id, 2), true); f.clock.increment(2500); f.clock.increment(1500); };
+  run('#444: a missed par 3 with timeout penalty 3 scores 8, shown 8!', () => {
+    const { formatScoreEntry } = scoring;
+    assert.deepEqual([courses[8].putts[1].par, courses[8].putts[1].penalty], [3, 3], 'Dune Serpent hole 2 is a par 3 with penalty 3');
+    const f = make(['a']); start(f, GameModes.STANDARD, 8); f.clock.increment(1500);
+    finishHole(f); assert.equal(f.state().puttIndex, 1);
+    assert.equal(f.send('LEAVE_ROOM', {}, 'a'), true);
+    assert.equal(score(f, 'host', 3), true);
+    const entry = f.state().players.a.scores[1];
+    assert.deepEqual(entry, { score: 8, timedOut: true, par: 3, penalty: 3, missed: true });
+    assert.equal(formatScoreEntry(entry.score, entry.timedOut, entry.par, entry.penalty, entry.missed), '8!');
+    assert.equal(scoring.calculateMissedHoleScore(3, 3, 2), 8);
+    assert.equal(scoring.calculateMissedHoleScore(3, 3, 0), 6, 'Custom 0 equals the timeout score');
+    assert.equal(scoring.calculateMissedHoleScore(3, 3, 5), 11, 'Custom 5');
+    const custom = make(['a'], { rules: { ...f.state().rules, missedHolePenalty: 5 } }); start(custom, GameModes.STANDARD, 8); custom.clock.increment(1500);
+    custom.send('LEAVE_ROOM', {}, 'a'); score(custom, 'host', 2);
+    assert.equal(custom.state().players.a.scores[0].score, 2 + 3 + 5, 'the room rule sets the extra strokes');
+  });
+  run('#444: a rage-quit never scores below the strokes already taken', () => {
+    const f = make(['a']); start(f); f.clock.increment(1500);
+    assert.equal(f.send('UPDATE_STROKES', { roundNumber: f.state().roundNumber, puttIndex: 0, strokes: 13 }, 'a'), true);
+    assert.equal(f.send('LEAVE_ROOM', {}, 'a'), true, 'past the reconnect grace the transport sends LEAVE_ROOM');
+    assert.equal(score(f, 'host', 2), true);
+    assert.equal(f.state().players.a.scores[0].score, 13, 'not 7, and not the old flat 12');
+    assert.equal(f.state().players.a.scores[0].missed, true);
+    // Rejoining after the hole's timer ran out keeps the floor too.
+    f.clock.increment(2500); f.clock.increment(1500);
+    assert.equal(f.send('JOIN_ROOM', { name: 'a' }, 'a'), true); f.send('LEAVE_ROOM', {}, 'a');
+    // (rejoin then drop on hole 2 with 9 strokes taken, back after its timer expired)
+    f.send('JOIN_ROOM', { name: 'a' }, 'a');
+    assert.equal(f.send('UPDATE_STROKES', { roundNumber: f.state().roundNumber, puttIndex: 1, strokes: 9 }, 'a'), true);
+    f.send('LEAVE_ROOM', {}, 'a'); f.clock.increment(120000);
+    assert.equal(f.send('JOIN_ROOM', { name: 'a' }, 'a'), true);
+    assert.equal(f.state().players.a.score, 9, 'expired hole on rejoin: max(9, 7)');
+    assert.equal(f.state().players.a.missed, true);
+  });
+  run('#444: the rejoin hole timer keeps running on the shared room clock', () => {
+    const f = make(['a']); start(f); f.clock.increment(1500);
+    const { roundStartTime, roundLimitSeconds, roundNumber } = f.state();
+    f.send('LEAVE_ROOM', {}, 'a'); f.clock.increment(60000);
+    assert.equal(f.send('JOIN_ROOM', { name: 'a' }, 'a'), true);
+    const s = f.state();
+    assert.deepEqual([s.roundStartTime, s.roundLimitSeconds, s.roundNumber], [roundStartTime, roundLimitSeconds, roundNumber], 'nothing restarts or pauses for the returning player');
+    assert.equal(s.players.a.done, false, 'the hole is still open: they play the time left');
+    assert.equal(f.clock.now() - roundStartTime, 61500, 'the time away counted against the hole');
+    assert.equal(score(f, 'a', 4), true); assert.equal(score(f, 'host', 2), true);
+    assert.equal(f.state().players.a.scores[0].score, 4);
+  });
+  run('#445: late join at map 2+ of 3/5/7-map tournaments scores earlier maps per putt, par-based', () => {
+    const order = [8, 0, 5, 19, 20, 21, 22];
+    for (const [mode, maps] of [[GameModes.TOURNAMENT_3, 3], [GameModes.TOURNAMENT_5, 5], [GameModes.TOURNAMENT_7, 7]]) {
+      for (let joinAt = 1; joinAt < maps; joinAt++) {
+        const f = make(); start(f, mode, order[0]);
+        for (let map = 0; map < joinAt; map++) {
+          completeMap(f); f.send('RETURN_TO_LOBBY');
+          f.send('CAST_VOTE', { mapIndex: order[map + 1] }); f.clock.increment(2500);
+        }
+        assert.equal(f.state().mapIndex, order[joinAt]);
+        f.clock.increment(1500); finishHole(f); // hole 1 of the current map is closed before they arrive
+        assert.equal(f.send('JOIN_ROOM', { name: 'Late' }, 'late'), true);
+        const earlier = order.slice(0, joinAt);
+        const expected = { name: 'Late', total: earlier.reduce((sum, m) => sum + missedMap(m), 0), par: earlier.reduce((sum, m) => sum + parOf(m), 0), wins: 0 };
+        assert.deepEqual(f.state().totals.late, expected, `${maps}-map tournament, joined at map ${joinAt + 1}`);
+        assert.deepEqual(f.state().players.late.scores.map(e => e.score), [missedOf(order[joinAt], 0)], 'the closed hole of this map is missed too');
+        assert.equal(f.state().roster.includes('late'), true);
+        assert.equal(score(f, 'late', 2), true, 'then plays on normally');
+      }
+    }
+    // The owner's example shape: one earlier map of six holes adds sum(par) + 6 * (penalty + 2).
+    assert.equal(missedMap(8), parOf(8) + 6 * (3 + 2));
+  });
+  run('#445: joining between tournament maps starts the next map with earlier maps missed', () => {
+    const f = make(); start(f, GameModes.TOURNAMENT_3, 8); completeMap(f);
+    assert.equal(f.state().phase, 'results');
+    assert.equal(f.send('JOIN_ROOM', { name: 'Between' }, 'between'), true);
+    assert.equal(f.state().totals.between, undefined, 'nothing until the next map starts');
+    f.send('RETURN_TO_LOBBY'); f.send('CAST_VOTE', { mapIndex: 0 }); f.send('CAST_VOTE', { mapIndex: 0 }, 'between');
+    assert.equal(f.state().phase, 'play');
+    assert.deepEqual(f.state().totals.between, { name: 'Between', total: missedMap(8), par: parOf(8), wins: 0 });
+    assert.equal(f.state().totals.host.total, 6, 'earlier totals are untouched');
+  });
+  run('#445: a rejoin across a map boundary keeps finished holes, misses the rest and resumes play', () => {
+    const f = make(['a']); start(f, GameModes.TOURNAMENT_3, 8); f.clock.increment(1500);
+    for (let k = 0; k < 3; k++) finishHole(f); // a finishes holes 1-3 on 2 strokes each
+    assert.equal(f.state().puttIndex, 3);
+    assert.equal(f.send('UPDATE_STROKES', { roundNumber: f.state().roundNumber, puttIndex: 3, strokes: 1 }, 'a'), true);
+    f.send('LEAVE_ROOM', {}, 'a');
+    for (let k = 3; k < 6; k++) { assert.equal(score(f, 'host', 2), true); if (k < 5) { f.clock.increment(2500); f.clock.increment(1500); } }
+    assert.equal(f.state().phase, 'results');
+    const mapOne = 2 * 3 + missedOf(8, 3) + missedOf(8, 4) + missedOf(8, 5);
+    assert.deepEqual(f.state().totals.a, { name: 'a', total: mapOne, par: parOf(8), wins: 0 }, 'finished holes kept, the rest of map 1 missed');
+    f.send('RETURN_TO_LOBBY'); f.send('CAST_VOTE', { mapIndex: 0 }); f.clock.increment(2500); f.clock.increment(1500);
+    assert.equal(f.state().roster.includes('a'), true, 'still on the next map\'s roster while away');
+    finishHole(f); finishHole(f); // map 2 holes 1-2 close while a is away
+    assert.equal(f.state().puttIndex, 2);
+    const { roundStartTime } = f.state();
+    assert.equal(f.send('JOIN_ROOM', { name: 'a' }, 'a'), true);
+    assert.equal(f.state().roundStartTime, roundStartTime);
+    assert.equal(f.state().players.a.done, false, 'joins the open hole with the remaining time');
+    assert.equal(score(f, 'a', 3), true); assert.equal(score(f, 'host', 2), true);
+    assert.deepEqual(f.state().players.a.scores.map(e => e.score), [missedOf(0, 0), missedOf(0, 1), 3]);
+    assert.deepEqual(f.state().players.a.scores.map(e => !!e.missed), [true, true, false]);
+    // Back after the open hole's timer ran out: that hole is missed and the next one is theirs.
+    f.clock.increment(2500); f.clock.increment(1500); f.send('LEAVE_ROOM', {}, 'a');
+    f.clock.increment(f.state().roundLimitSeconds * 1000);
+    assert.equal(f.send('JOIN_ROOM', { name: 'a' }, 'a'), true);
+    assert.equal(f.state().players.a.score, missedOf(0, 3)); assert.equal(f.state().players.a.missed, true);
+    assert.equal(score(f, 'host', 2), true);
+    assert.equal(f.state().puttIndex, 4); assert.equal(f.state().players.a.done, false, 'plays the next hole');
+    assert.equal(f.state().players.a.scores.length, 4, 'one entry per hole');
   });
   run('3/5/7-map tournaments preserve cumulative totals and reset after the final map', () => {
     for (const [mode, maps] of [[GameModes.TOURNAMENT_3, 3], [GameModes.TOURNAMENT_5, 5], [GameModes.TOURNAMENT_7, 7]]) {
