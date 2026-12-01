@@ -3,7 +3,10 @@ const { test, expect } = require('@playwright/test');
 const { openApp, partyCode } = require('./support/app.cjs');
 const { roomCode, openPlayer } = require('./support/rooms.cjs');
 
-test('connect errors: a player past the cap is told the room is full and stays on the start screen @slow', async ({ browser }, testInfo) => {
+test('connect errors: a player past the cap is told the room is full and stays on the start screen @slow', async ({ browser, browserName }, testInfo) => {
+  // Nine WebKit pages exhaust the CI runner, which then loses contact and discards the whole job log (nightlies of
+  // 11-27 and 11-30). The cap is enforced by the server, not the browser, so Chromium and Firefox cover it.
+  test.skip(browserName === 'webkit', 'nine WebKit pages exhaust the CI runner; the server-side cap is covered on Chromium and Firefox');
   test.setTimeout(900_000);
   // The real room cap, read from the shared constants the server enforces (ES module, so imported dynamically).
   const { MAX_PLAYERS } = await import('../../src/shared/constants.js');
