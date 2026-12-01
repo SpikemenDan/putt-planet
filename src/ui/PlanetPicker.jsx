@@ -50,7 +50,7 @@ export function PlanetPicker({ value = 'gaia', onPick = null, open = PLAYABLE_WO
           return (
             <button key={id} type="button" role="radio" aria-checked={id === value} disabled={!onPick || !can} title={can ? undefined : 'Coming soon'} data-world={id}
               data-leading={(voters && id === leading) || undefined} className={styles.chip} onClick={() => { if (id !== value) onPick(id); }}>
-              {WORLDS.find(w => w.id === id).name}{voters && <Voters list={voters[id]} />}
+              <span className={styles.chipName}>{WORLDS.find(w => w.id === id).name}</span>{voters && <Voters list={voters[id]} />}
             </button>
           );
         })}
