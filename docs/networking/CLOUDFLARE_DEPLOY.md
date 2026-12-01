@@ -103,7 +103,7 @@ To roll back after a bad release:
 3. **Incompatible target** (any of the versions or the course hash differ): do not roll back game code under live rooms. Either keep maintenance until active rooms end and empty-room retention (15 minutes) passes, then deploy the old version and accept that retained newer checkpoints fail closed with a visible incompatible-checkpoint error; or ship a forward fix. Never delete checkpoints, rename/remove `RoomDurableObject` or add `migrations` to make a rollback succeed.
 4. **Verify**: `deployments list` shows the target at 100%; `/` returns 200 with the expected build; `/api/rooms/<test-code>/socket` returns `101` for a game version (`503` for maintenance); a fresh two-tab room completes a putt; a reserved seat resumes within grace on a compatible rollback. Record the IDs, times and results in the deployment record below.
 
-The recorded preview versions below predate current main (`PROTOCOL_VERSION` 6, `SERVER_ROOM_VERSION` 8, 24 maps). After main is deployed, version `57061c95…` is therefore an **incompatible** rollback target; use the maintenance version and step 3, or record a new compatible game version as the target.
+The old Worker's versions (`56829c13…` maintenance, `57061c95…` game) were deleted with `putt-pals-rooms-preview` under #440 and are no longer rollback targets. Use the `putt-planet-rooms-preview` versions in the deployment record: maintenance `a769947d…` for step 1, and game `bc6f1925…` as the compatible target until a newer game version is recorded.
 
 Preserve version IDs and redacted logs, never raw resume tokens, hashes, WebSocket frames, client IPs or player content in issues. Basic provider metrics should measure DO request units, active duration, SQLite rows/bytes and failures over an active game and idle retention. Compare against the dated Free estimate in N4F. There is no automatic paid upgrade, TURN fallback or automatic switch of an active game to solo. Account-wide quota exhaustion may prevent code from running at all.
 
@@ -111,9 +111,30 @@ Preserve version IDs and redacted logs, never raw resume tokens, hashes, WebSock
 
 Owner-approved on 2026-11-29: the preview moves from `putt-pals-rooms-preview` to `putt-planet-rooms-preview`. A Worker name cannot change in place, so this is a new Worker with a new workers.dev origin and a new, empty `RoomDurableObject` namespace. Rooms and resume tokens on the old Worker do not carry over; room-object names also change from `putt-pals:` to `putt-planet:`. The class name, SQLite backend and `exports` are unchanged, so no `migrations` entry is involved.
 
-Order: publish the new Worker with the procedure above (maintenance baseline, then game), verify it serves the game and a private room connects, record its IDs below, and only then delete the old Worker. Deleting `putt-pals-rooms-preview` is irreversible: it removes that Worker, its Durable Object namespace `3bf1f90737004e2186569fad5d7451b4` and every room checkpoint stored in it, and its workers.dev URL stops serving. Deployment and deletion are run by the owner; the earlier record below describes the old Worker.
+Order: publish the new Worker with the procedure above (maintenance baseline, then game), verify it serves the game and a private room connects, record its IDs below, and only then delete the old Worker. Deleting `putt-pals-rooms-preview` is irreversible: it removes that Worker, its Durable Object namespace `3bf1f90737004e2186569fad5d7451b4` and every room checkpoint stored in it, and its workers.dev URL stops serving. Deployment and deletion are run by the owner.
+
+Completed 2026-11-30 from main `8c8c6e2`: the owner published and verified `putt-planet-rooms-preview`, then deleted `putt-pals-rooms-preview`. The old origin now returns 404. IDs and checks are in the deployment record below and on [#440](https://github.com/SpikemenDan/putt-planet/issues/440).
 
 ## Deployment record
+
+### Current preview: `putt-planet-rooms-preview` (2026-11-30)
+
+Published by the owner from main `8c8c6e2` (includes #467) with the procedure above.
+
+| Gate | Evidence |
+| --- | --- |
+| Worker / origin | `putt-planet-rooms-preview` / `https://putt-planet-rooms-preview.<approved-workers-subdomain>.workers.dev` |
+| Maintenance version | `a769947d-cdd5-4b84-8ce3-2a0e633a4e83` |
+| Game version | `bc6f1925-8c09-4e1f-b4a9-05d5c5169de9`; deployment ID and new namespace ID not captured (`npx wrangler deployments list --config .wrangler/deploy/preview.json` shows the deployment) |
+| `/` | HTTP 200, page title "Putt Planet • Party Circuit" |
+| `/api/rooms/test01/socket` without an Upgrade header | HTTP 426 (game entry serving; maintenance would return 503) |
+| Private room | Owner browser check passed: create, join by code in a second tab, both in the lobby, putts seen in both tabs |
+| Old Worker `putt-pals-rooms-preview` | Deleted by the owner, with namespace `3bf1f90737004e2186569fad5d7451b4`; old origin returns HTTP 404 |
+| Four-player separate-network game | Not performed |
+
+### Previous preview: `putt-pals-rooms-preview` (deleted 2026-11-30)
+
+This Worker and its versions no longer exist; the record below is historical.
 
 Owner deployment confirmation and hosted checks were recorded on 2026-11-02; see [the acceptance report](../reviews/N4_SERVER_ROOMS.md). Deployment is complete. Provider-authenticated recovery/rollback passed; separate-network acceptance and integration of the discovered admission fix remain outstanding.
 

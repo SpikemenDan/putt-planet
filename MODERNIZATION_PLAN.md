@@ -2,7 +2,7 @@
 
 Product direction, technology choices and remaining stages. Live work is tracked in GitHub issues (docs/ISSUES.md); TASKS.md is the roadmap snapshot and PROJECT_STATUS.md records the accepted state of main.
 
-Naming: the game is now called **Putt Planet** (owner vision, 2026-11-03). The repository, package and player-visible names say Putt Planet (VIS-R, owner-approved 2026-11-25). The hosted Worker, room-object names and browser storage keys are being renamed to putt-planet ([#440](https://github.com/SpikemenDan/putt-planet/issues/440), owner-approved 2026-11-29). Local tooling names (`PUTT_PALS_*` environment variables, backup folders) intentionally keep putt-pals.
+Naming: the game is now called **Putt Planet** (owner vision, 2026-11-03). The repository, package and player-visible names say Putt Planet (VIS-R, owner-approved 2026-11-25). The hosted Worker, room-object names and browser storage keys were renamed to putt-planet ([#440](https://github.com/SpikemenDan/putt-planet/issues/440), owner-approved 2026-11-29; preview switched and the old Worker deleted 2026-11-30). Local tooling names (`PUTT_PALS_*` environment variables, backup folders) intentionally keep putt-pals.
 
 ## Product direction
 
