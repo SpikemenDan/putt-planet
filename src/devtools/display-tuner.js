@@ -11,7 +11,7 @@
 import { DEFAULT_DISPLAY, DISPLAY_FIELDS, createDisplay } from '../shared/display.js';
 
 export const OVERRIDES_VERSION = 1;
-export const OVERRIDES_STORAGE_KEY = 'putt-pals.display-overrides';
+export const OVERRIDES_STORAGE_KEY = 'putt-planet.display-overrides';
 
 const FIELD_PATHS = DISPLAY_FIELDS.map(([path]) => path);
 const read = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);

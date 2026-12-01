@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "putt-pals-rooms",
+  "name": "putt-planet-rooms",
   "main": "services/rooms/worker.mjs",
   "compatibility_date": "2026-10-28",
   "assets": {

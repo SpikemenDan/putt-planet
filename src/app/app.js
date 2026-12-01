@@ -35,7 +35,7 @@ import { frameSounds, PRESENCE_INTERVAL_MS, TICK_MS } from './rules.js';
 const SOLO_START_MODES = Object.freeze([GameModes.STANDARD, GameModes.TOURNAMENT_3, GameModes.TOURNAMENT_5, GameModes.TOURNAMENT_7, GameModes.PRACTICE, GameModes.PUTT_PRACTICE]);
 const PRESENCE_MODES = { play: 'play', sunk: 'sunk', wait: 'sunk', spectator: 'spectator' };
 /** Per-tab room identity for each code, so a reload can resume the same seat. */
-const RESUME_KEY = code => 'putt-pals:server-resume:' + code;
+const RESUME_KEY = code => 'putt-planet:server-resume:' + code;
 export const DEV_TUNING_PARTY_REFUSAL = 'Development TUNING overrides are on (?tune). Party rooms are disabled so every player simulates the same physics. Clear them in the tuning panel (Reset all to shipped, then Apply and reload) to play online.';
 
 /**
