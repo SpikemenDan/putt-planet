@@ -54,7 +54,9 @@
 /* Smaller swatches here so all 30 colours fit in three rows and Join stays on screen without scrolling. */
 .panel [data-ui=color-picker]{grid-template-columns:repeat(auto-fill,minmax(26px,1fr));gap:6px}
 .go{display:block;width:100%;margin:12px 0 4px;padding:12px 16px;font-size:22px;letter-spacing:1.5px;background:var(--pink);color:#fff;text-shadow:none} /* no text shadow: the pixel font reads cleanly (owner, 2026-11-13) */
-.back{margin:12px 0 0;background:#fff;text-shadow:none;letter-spacing:1px}
+/* Back shares the panel buttons' look (owner, 2026-11-30): the Join button's size and the same straight-down shadow and press. */
+.back{margin:12px 0 0;padding:8px 18px;font-size:18px;background:#fff;text-shadow:none;letter-spacing:1px;box-shadow:0 4px 0 var(--ink)}
+.go:active:not(:disabled),.back:active:not(:disabled),.joinGo:active:not(:disabled){transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
 /* Settings (owner, 2026-11-16): sound and graphics as coloured cards in the Custom editor's style, each with a header tab
    and an icon badge; rows are label | control | value. Controls are a switch, a slider (filled to its thumb, as in Custom)
    and a two-way segment, so there are no dropdowns. How to play folds open. Skins live in their own menu (Skins.jsx). */
@@ -99,9 +101,10 @@
 .keys{display:grid;gap:5px;margin:0 14px;padding:0;list-style:none;font:700 13px var(--pp-body,'Nunito',sans-serif);color:var(--ink)}
 .keys kbd{display:inline-block;margin-right:4px;padding:1px 6px 2px;font:400 14px/1.1 var(--font);letter-spacing:.5px;color:var(--ink);background:#fff8e4;border:2px solid var(--ink);border-radius:6px;box-shadow:1px 2px 0 var(--ink)}
 .panel[data-menu-view=settings] .back,.panel[data-menu-view=skins] .back{background:var(--yellow)}
-/* Skins and Settings sit side by side under the big buttons. */
-.minorRow{display:flex;gap:10px;align-items:center}
-.minorRow .settings{margin:4px 0 0}
+/* Skins and Settings sit side by side under the big buttons, sharing exactly their width (owner, 2026-11-30: the row stuck out). */
+.minorRow{display:flex;gap:calc(10px*var(--menu-scale));align-items:center;width:calc(260px*var(--menu-scale))}
+.minorRow .settings{flex:1 1 0;min-width:0;justify-content:center;gap:calc(6px*var(--menu-scale));margin:4px 0 0;padding-inline:calc(8px*var(--menu-scale));font-size:calc(18px*var(--menu-scale));letter-spacing:1.5px;white-space:nowrap}
+.minorRow .settingsIcon{flex:none;width:calc(22px*var(--menu-scale));height:calc(22px*var(--menu-scale))}
 .skinsButton{background:linear-gradient(160deg,#b58cff 0%,#8a5cff 60%,#6a3fe0 100%);rotate:calc(var(--menu-tilt)*-.6)}
 .skinsButton:hover:not(:disabled) .settingsIcon{rotate:-14deg}
 @media (prefers-reduced-motion:reduce){.knob{transition:none}}
