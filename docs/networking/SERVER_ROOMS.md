@@ -88,7 +88,7 @@ The list lives in the room snapshot, so every checkpoint contains it and a recon
 
 ## Party flow (VIS-M3, wire version 9)
 
-`SERVER_ROOM_VERSION` 9 introduced this flow (version 10 below changed the palette); the room-object name carries the version (`putt-pals:<environment>:v<version>:<code>`). The Party menu creates nothing: the host's Create opens `/api/rooms/_new/socket` with `hello { intent: 'create', roomCode: null, rules }`, and the welcome snapshot's `roomCode` is the party code the client shows and shares. Joiners send `hello { intent: 'join', roomCode, rules: null }` to `/api/rooms/<code>/socket`; an uncreated code fails with `room-not-found`, so a typo never makes a stray room. A created client's reconnects and resumes use the join path with its code. New errors: `room-not-found`, `room-exists` (both fatal for the connection attempt). Rules stay fixed at creation and identical for all: a join cannot carry rules, and server-owned rooms refuse `SET_POWERUPS` (No Power-Ups is a Custom rule, so the lobby toggle is gone). The session refuses `START_VOTING` in Putt Pong with more than two connected players. Players arrive with a free colour and change it in the lobby with `SET_COLOR` as before.
+`SERVER_ROOM_VERSION` 9 introduced this flow (version 10 below changed the palette); the room-object name carries the version (`putt-planet:<environment>:v<version>:<code>`). The Party menu creates nothing: the host's Create opens `/api/rooms/_new/socket` with `hello { intent: 'create', roomCode: null, rules }`, and the welcome snapshot's `roomCode` is the party code the client shows and shares. Joiners send `hello { intent: 'join', roomCode, rules: null }` to `/api/rooms/<code>/socket`; an uncreated code fails with `room-not-found`, so a typo never makes a stray room. A created client's reconnects and resumes use the join path with its code. New errors: `room-not-found`, `room-exists` (both fatal for the connection attempt). Rules stay fixed at creation and identical for all: a join cannot carry rules, and server-owned rooms refuse `SET_POWERUPS` (No Power-Ups is a Custom rule, so the lobby toggle is gone). The session refuses `START_VOTING` in Putt Pong with more than two connected players. Players arrive with a free colour and change it in the lobby with `SET_COLOR` as before.
 
 ## Ball palette (VIS-M3, wire version 10)
 
@@ -96,11 +96,11 @@ The list lives in the room snapshot, so every checkpoint contains it and a recon
 
 ## Gaia region maps (VIS-G, wire version 8)
 
-`SERVER_ROOM_VERSION` is 8 (`PROTOCOL_VERSION` 6 for peer rooms). Map indices in votes, ties, `mapIndex`, `completedMaps` and `last.mapIndex` run to `MAP_COUNT` (24, `src/shared/map-count.js`) instead of 22, so clients older than the VIS-G maps are rejected at the version check rather than failing validation on a new map index. The room-object name carries the version (`putt-pals:<environment>:v8:<code>`).
+`SERVER_ROOM_VERSION` is 8 (`PROTOCOL_VERSION` 6 for peer rooms). Map indices in votes, ties, `mapIndex`, `completedMaps` and `last.mapIndex` run to `MAP_COUNT` (24, `src/shared/map-count.js`) instead of 22, so clients older than the VIS-G maps are rejected at the version check rather than failing validation on a new map index. The room-object name carries the version (`putt-planet:<environment>:v8:<code>`).
 
 ## Ares and Luna maps (VIS-G, wire version 11)
 
-`SERVER_ROOM_VERSION` is 11 (`PROTOCOL_VERSION` 7 for peer rooms). `MAP_COUNT` is 40: indices 24-31 are the Ares maps and 32-39 the Luna maps, all playable (`STARTER_COURSE_INDICES`). A map's world sets its gravity from the shared course data, so no new message field is needed. Older clients are rejected at the version check; the room-object name is `putt-pals:<environment>:v11:<code>`.
+`SERVER_ROOM_VERSION` is 11 (`PROTOCOL_VERSION` 7 for peer rooms). `MAP_COUNT` is 40: indices 24-31 are the Ares maps and 32-39 the Luna maps, all playable (`STARTER_COURSE_INDICES`). A map's world sets its gravity from the shared course data, so no new message field is needed. Older clients are rejected at the version check; the room-object name is `putt-planet:<environment>:v11:<code>`.
 
 ## Identity and connection handling
 

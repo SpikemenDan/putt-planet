@@ -8,7 +8,7 @@
  * tuning.js validates them; anything invalid is ignored as a whole and reported in the panel.
  */
 
-export const GAMEPLAY_OVERRIDES_STORAGE_KEY = 'putt-pals.gameplay-overrides';
+export const GAMEPLAY_OVERRIDES_STORAGE_KEY = 'putt-planet.gameplay-overrides';
 export const GAMEPLAY_OVERRIDES_VERSION = 1;
 export const GAMEPLAY_OVERRIDES_PARAM = 'tune';
 

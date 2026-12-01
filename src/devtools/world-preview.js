@@ -16,7 +16,7 @@
 import { TUNING, TUNING_FIELDS } from '../shared/tuning.js';
 import { DEFAULT_WORLD, WORLDS, isWorldId, worldGravity, worldOf } from '../shared/worlds.js';
 
-export const WORLD_PREVIEW_STORAGE_KEY = 'putt-pals.world-preview';
+export const WORLD_PREVIEW_STORAGE_KEY = 'putt-planet.world-preview';
 export const WORLD_PREVIEW_VERSION = 1;
 
 const rangeOf = path => { const field = TUNING_FIELDS.find(([p]) => p === path); return { min: field[1], max: field[2] }; };

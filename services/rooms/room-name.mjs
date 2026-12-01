@@ -16,5 +16,5 @@ export function roomObjectName(environment, roomCode) {
     throw new TypeError('Invalid room code.');
   }
 
-  return `putt-pals:${environment}:v${SERVER_ROOM_VERSION}:${roomCode}`;
+  return `putt-planet:${environment}:v${SERVER_ROOM_VERSION}:${roomCode}`;
 }

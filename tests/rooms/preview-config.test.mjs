@@ -6,19 +6,19 @@ import { RoomDurableObject as ActualRoom } from '../../services/rooms/recovery-o
 import { serverRoomUrl } from '../../src/network/server-room.js';
 
 const c = previewConfiguration({ accountId: 'A'.repeat(32), workersSubdomain: 'approved-account' });
-assert.equal(c.name, 'putt-pals-rooms-preview');
+assert.equal(c.name, 'putt-planet-rooms-preview');
 assert.equal(c.account_id, 'a'.repeat(32));
-assert.equal(c.vars.ROOM_ALLOWED_ORIGINS, 'https://putt-pals-rooms-preview.approved-account.workers.dev');
+assert.equal(c.vars.ROOM_ALLOWED_ORIGINS, 'https://putt-planet-rooms-preview.approved-account.workers.dev');
 assert.equal(serverRoomUrl('friends', {
   endpoint: c.vars.ROOM_ALLOWED_ORIGINS,
   location: { href: `${c.vars.ROOM_ALLOWED_ORIGINS}/` },
-}), 'wss://putt-pals-rooms-preview.approved-account.workers.dev/api/rooms/friends/socket');
+}), 'wss://putt-planet-rooms-preview.approved-account.workers.dev/api/rooms/friends/socket');
 assert.throws(() => serverRoomUrl('friends', {
   endpoint: 'https://attacker.example',
   location: { href: `${c.vars.ROOM_ALLOWED_ORIGINS}/` },
 }), /invalid-endpoint/, 'room clients cannot be redirected away from the approved same-origin service');
 assert.throws(() => serverRoomUrl('friends', {
-  endpoint: 'http://putt-pals-rooms-preview.approved-account.workers.dev',
+  endpoint: 'http://putt-planet-rooms-preview.approved-account.workers.dev',
   location: { href: `${c.vars.ROOM_ALLOWED_ORIGINS}/` },
 }), /invalid-endpoint/, 'a secure preview page must not downgrade its room socket to plaintext');
 assert.equal(c.vars.ROOM_ENVIRONMENT, 'preview');

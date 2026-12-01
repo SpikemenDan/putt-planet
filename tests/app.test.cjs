@@ -756,12 +756,12 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     assert.equal(ana.snapshot.players[benId].scores[0].score, 1, "Ben's hole in one after reconnecting counts");
     // Reload: pagehide disposes the app (sending LEAVE), sessionStorage survives in the tab.
     const code = W.code('resume');
-    const stored = ben.win.w.sessionStorage.getItem('putt-pals:server-resume:' + code);
+    const stored = ben.win.w.sessionStorage.getItem('putt-planet:server-resume:' + code);
     assert.ok(stored && JSON.parse(stored).peerId === benId, 'identity stored per room code');
     await ben.dispose();
     await W.run(100);
     assert.equal(ana.snapshot.players[benId].connected, false);
-    const reloaded = await W.client('Ben3', { url: 'http://localhost/#room=' + code, storage: { ['putt-pals:server-resume:' + code]: stored } });
+    const reloaded = await W.client('Ben3', { url: 'http://localhost/#room=' + code, storage: { ['putt-planet:server-resume:' + code]: stored } });
     assert.equal(reloaded.$('[data-ui=landing]').dataset.view, 'party', 'a #room= link opens the menu on Party');
     const rs = reloaded.doc.querySelectorAll('[data-ui=landing] input');
     assert.equal(rs.length, 1, 'no name field: the room remembers Ben'); assert.equal(rs[0].value, code);
@@ -771,7 +771,7 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     assert.equal(reloaded.snapshot.players[benId].scores[0].score, 1, 'scores survive the reload');
     // An explicit Leave forgets the identity: the next join is a fresh seat.
     await act(async () => { reloaded.app.dispatch({ type: 'leave' }); });
-    assert.equal(reloaded.win.w.sessionStorage.getItem('putt-pals:server-resume:' + code), null);
+    assert.equal(reloaded.win.w.sessionStorage.getItem('putt-planet:server-resume:' + code), null);
     for (const c of [ana, reloaded]) await c.dispose();
   });
 

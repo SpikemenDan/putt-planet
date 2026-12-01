@@ -8,7 +8,7 @@ export function previewConfiguration({ accountId, workersSubdomain, maintenance 
   if (typeof accountId !== 'string' || !/^[a-f0-9]{32}$/i.test(accountId)) throw new Error('Provide a 32-character hexadecimal Cloudflare account ID');
   if (typeof workersSubdomain !== 'string' || !/^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(workersSubdomain)) throw new Error('Provide the approved workers.dev subdomain label, without a URL or dots');
   const base = JSON.parse(readFileSync(path.join(root, 'wrangler.jsonc'), 'utf8'));
-  const name = 'putt-pals-rooms-preview';
+  const name = 'putt-planet-rooms-preview';
   const origin = `https://${name}.${workersSubdomain}.workers.dev`;
   return {
     name, account_id: accountId.toLowerCase(), workers_dev: true, preview_urls: false,
