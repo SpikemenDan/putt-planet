@@ -63,6 +63,8 @@ const SOLO_MODE_OPTIONS = Object.freeze(Object.entries(SOLO_MODES).map(([value, 
 export function SoloSteps({ name, onName, colorField, connecting, send, onExit, overlay = null }) {
   const { stage, display, soloBoardingMs = LAUNCH_COUNTDOWN_MS } = useUiContext();
   const color = useView(v => v.landing?.color ?? null);
+  // Why the last Play Solo failed (the start screen's message is hidden behind the lobby), cleared when the next attempt starts.
+  const error = useView(v => v.landing?.error ?? '');
   const [mode, setMode] = useState(GameModes.STANDARD);
   const [world, setWorld] = useState('gaia');
   const body = useRef(null), side = useRef(null), look = useRef(null);
@@ -121,6 +123,7 @@ export function SoloSteps({ name, onName, colorField, connecting, send, onExit, 
         <LobbyTicket vehicle={vehicle} solo name={name} onName={onName} color={color} onPick={c => send(UiCommands.SET_COLOR, { color: c })} destination={world} onBack={onExit}
           seat="1A" mode={mode} boarding={boarding}>
           <button type="button" className={room.go} disabled={connecting} onClick={play} data-ui="solo-play" data-boarding={boarding === null ? undefined : ''}>{boarding === null ? 'Play Solo' : 'Cancel'}</button>
+          <p className={solo.error} role="alert" data-ui="solo-error" hidden={!error || counting}>{error}</p>
         </LobbyTicket>
       </div>
       <div className={solo.dock} data-ui="solo-modes">

@@ -55,6 +55,7 @@ export const MODE_OPTIONS = Object.freeze([
 export const MESSAGES = Object.freeze({
   roomCodeRequired: 'Type the party code your host shared.',
   connectFailed: 'Could not reach the room service. Check your connection and try again, or play solo.',
+  courseCheckFailed: 'The courses failed their checks with the current game settings, so the game could not start. If development overrides are on (?tune), reset them in the tuning panel.',
   connectionLost: 'Connection lost. Gameplay is paused. Leave and rejoin the room, or try again when the service is available.',
   reconnecting: 'Connection dropped. Reconnecting… your place is reserved while the room allows recovery.',
   inviteSolo: 'Join a room from the lobby to invite friends.',
@@ -83,7 +84,10 @@ export const CONNECT_ERRORS = Object.freeze({
   'room-not-found': 'No party has that code. Check it with your host, or create a party.',
   'room-exists': 'Could not get a free party code. Try Create again.',
 });
-export const connectErrorMessage = reason => CONNECT_ERRORS[reason] || MESSAGES.connectFailed;
+/** Prefix of the error src/courses/document.js throws when the courses fail their checks (for example with development overrides). */
+export const COURSE_CHECK_FAILURE = 'Invalid course export';
+export const connectErrorMessage = reason => CONNECT_ERRORS[reason]
+  || (String(reason ?? '').startsWith(COURSE_CHECK_FAILURE) ? MESSAGES.courseCheckFailed : MESSAGES.connectFailed);
 
 export const VOTE_SECONDS = VOTING_COUNTDOWN_SECONDS;
 

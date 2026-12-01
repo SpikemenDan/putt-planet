@@ -22,7 +22,7 @@ import { DEFAULT_WORLD, worldGravity, courseWorld, isWorldId } from '../shared/w
 import { AIM_WOBBLE, DEFAULT_RULES, rulesTuning, seriesMaps, validateRules, validRules } from '../shared/rules.js';
 import { createAtlasScene } from '../render/atlas-scene.js';
 import { createPlanetScene } from '../render/planet-scene.js';
-import { colorOf, connectErrorMessage, createCourseInfo, createUiDispatcher, createUiStore, initialRoomCode, MESSAGES, mountUi, parseJoinRequest, sanitizeName, UiCommands } from '../ui/index.js';
+import { colorOf, CONNECT_ERRORS, connectErrorMessage, createCourseInfo, createUiDispatcher, createUiStore, initialRoomCode, MESSAGES, mountUi, parseJoinRequest, sanitizeName, UiCommands } from '../ui/index.js';
 import { reducedMotion as isReducedMotion } from '../ui/motion.js';
 import { CAMERA_PREFS_KEY, MOTION_PREFS_KEY, normalizeCameraPrefs, normalizeMotionPref, readPref, writePref } from '../shared/preferences.js';
 import { createPutt } from './putt.js';
@@ -138,6 +138,8 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
       if (disposed || controller.signal.aborted || generation !== joinGeneration) return;
       joining = null;
       if (multi && !create && ['session-expired', 'room-not-found'].includes(error?.message)) resume.forget(request.roomCode);
+      // Codes the start screen explains need no log; anything else (a course that fails its checks) keeps its detail here.
+      if (!CONNECT_ERRORS[error?.message]) win.console?.error('Could not open the room', error);
       setLocal({ connecting: false, connectError: connectErrorMessage(error?.message) });
     }
   }

@@ -169,7 +169,12 @@ function gameplaySection(el, gameplay, consumersLine) {
   const resetAll = el('button', { className: 'pp-small', type: 'button', textContent: 'Reset all to shipped' });
   const exportBtn = el('button', { className: 'pp-small', type: 'button', textContent: 'Export' });
   const importBtn = el('button', { className: 'pp-small', type: 'button', textContent: 'Import' });
-  apply.addEventListener('click', () => { try { gameplay.applyAndReload(); } catch (error) { say(error.message); } });
+  // The courses are checked with the staged values first (a few seconds); a refusal names what fails and nothing reloads.
+  apply.addEventListener('click', async () => {
+    apply.disabled = true;
+    say('Checking the courses with these values…', true);
+    try { await gameplay.applyAndReload(); } catch (error) { say(error.message); } finally { apply.disabled = false; }
+  });
   resetAll.addEventListener('click', () => { gameplay.reset(); say('Staged shipped values. Apply and reload to restart with them.', true); });
   exportBtn.addEventListener('click', () => { io.value = gameplay.exportJson(); say('Exported ' + Object.keys(gameplay.overrides).length + ' override(s) below.', true); });
   importBtn.addEventListener('click', () => { try { gameplay.importJson(io.value); say('Imported and staged. Apply and reload to use them.', true); } catch (error) { say(error.message); } });
