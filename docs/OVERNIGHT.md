@@ -7,14 +7,17 @@ Preparation for unattended overnight sessions (AGENTS.md "Overnight work"). Code
 | Piece | State |
 | --- | --- |
 | Local recovery backup, manifest and restore verification | Implemented and tested, including a real run on this repository |
-| Google Drive upload with byte verification and receipt | Implemented; tested only against a fake `rclone`. **Not usable until the owner sets up the Drive remote (below).** Flags used with the real `rclone` (`copy`, `check --download --one-way`, `--files-from-raw`, `--immutable`) have not been exercised against it |
+| Google Drive upload with byte verification and receipt | Implemented and tested against a fake `rclone`. One real upload verified on 2026-11-29 (#451): backup `20261129T202557Z-0f95a46` to the owner's private `PuttPalsBackups` folder, `rclone check --download` passed and Drive's MD5s matched the local files. That remote still uses rclone's shared client id (see setup, step 2) |
 | Session preflight, limits, hooks, watchdog, handoff | Implemented and tested with a fake assistant. The default assistant command (Claude Code `-p` with a tool allowlist) is built but has never been run |
 
-## Missing setup (owner)
+## Drive setup (each contributor, once)
 
-1. Install [rclone](https://rclone.org/) and run `rclone config` to create a Google Drive remote (scope `drive`; point it at a dedicated private folder with `root_folder_id`). Credentials stay in rclone's own config, never in this repository.
-2. Set `PUTT_PALS_BACKUP_REMOTE` to `<remote>:<folder>`, for example `putt-drive:PuttPalsBackups`.
-3. Check with `node tools/overnight/main.mjs readiness`.
+Step-by-step commands are in the README ("One-time setup").
+
+1. Install [rclone](https://rclone.org/) and create a Google Drive remote with scope **`drive.file`**: rclone can then see only the files and folders it created itself, so create the backup folder with `rclone mkdir` rather than in the Drive web page. Credentials stay in rclone's own config (`%APPDATA%\rclone\rclone.conf`), never in this repository or in a prompt. `rclone config create` prints the token, so run it in your own terminal, not through an assistant.
+2. **Use your own Google OAuth client id.** rclone's shared client id is being retired during 2026; a remote that still uses it prints a NOTICE, and `upload` turns that into a `WARNING:` line and a `warnings` entry in `receipt.json`. Create a client id and secret ([rclone guide](https://rclone.org/drive/#making-your-own-client-id)), then re-authorize: `rclone config update putt-drive client_id <id> client_secret <secret> scope drive.file` followed by `rclone config reconnect putt-drive:` (opens the browser). Existing backups stay where they are.
+3. Set `PUTT_PALS_BACKUP_REMOTE` to `<remote>:<folder>`, for example `putt-drive:PuttPalsBackups`.
+4. Check with `node tools/overnight/main.mjs readiness`.
 
 Until then `upload` refuses and no overnight session can start.
 
@@ -31,6 +34,8 @@ Creates `<dir>/<timestamp>-<head>/` (default `../putt-pals-backups`, outside the
 - `uncommitted.patch`, `files.txt`, `SHA256SUMS`.
 - `manifest.json`: branch, HEAD, status, stashes, refs, remotes (credentials in URLs redacted), per-file SHA-256, a working-tree digest, exclusions and artifact checksums.
 - `verification.json`: the result of restoring everything into a temporary directory (checksums, archive and bundle integrity, `git fsck`, recorded HEAD, unmodified files equal to the restored HEAD, every file equal to its manifest checksum).
+
+**tar:** GNU tar is used where available: `tar` on PATH, or on Windows the copy that ships with Git for Windows (Windows' own bsdtar reads and writes names in the ANSI code page). Listings use `--quoting-style=literal`, so non-ASCII file names verify under any locale. With only a non-GNU tar, a backup containing non-ASCII names stops before writing anything.
 
 **Excluded:** `node_modules`, `dist`, `release`, `.wrangler`, `.vite`, coverage, test and Playwright output, and credentials. Credential-named files (`.env*`, `.dev.vars`, `.npmrc`, `.netrc`, keys, `*.pem`, `.claude/settings.local.json`) are skipped and listed by name in the manifest, and file contents are scanned for private keys and common token shapes (GitHub, AWS, Slack, Google, `sk-`). A hit aborts the backup, naming only the path and pattern. **Credentials are not backed up and must be re-supplied separately on recovery.**
 

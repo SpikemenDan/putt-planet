@@ -82,6 +82,20 @@ const iso = (offsetMs, base = Date.now()) => new Date(base + offsetMs).toISOStri
     assert.equal(sh(restored, 'log', '-1', '--format=%s'), 'local only commit', 'the unpushed commit is in the bundle');
   });
 
+  await scenario('backup: non-ASCII file names archive, list and restore exactly, whatever the locale', async () => {
+    const { root } = makeRepo();
+    const name = 'src/Gaia’s map é.txt';
+    fs.writeFileSync(path.join(root, name), 'curly apostrophe\n');
+    const saved = { LC_ALL: process.env.LC_ALL, LANG: process.env.LANG };
+    process.env.LC_ALL = 'C'; delete process.env.LANG; // the locale that made GNU tar octal-escape listed names
+    try {
+      const { dir, manifest } = backupLib.createBackup({ root, outDir: fresh('out') });
+      assert.ok(manifest.workingTree.files.some(f => f.path === name));
+      const result = backupLib.verifyBackup(dir);
+      assert.equal(result.ok, true, JSON.stringify(result.checks.filter(c => !c.ok)));
+    } finally { for (const [k, v] of Object.entries(saved)) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } }
+  });
+
   await scenario('backup: a file with a credential-shaped value aborts the backup, naming the path and pattern but not the value', async () => {
     const { root } = makeRepo();
     const key = '-----BEGIN PRIVATE ' + 'KEY-----\nabc\n-----END PRIVATE KEY-----\n';
@@ -129,6 +143,7 @@ if (cmd === 'lsf') { const d = map(rest[0]); if (!fs.existsSync(d)) process.exit
 if (cmd === 'copy') {
   const [src, dst] = rest, list = fs.readFileSync(flag('--files-from-raw'), 'utf8').split(/\\r?\\n/).filter(Boolean), d = map(dst);
   fs.mkdirSync(d, { recursive: true });
+  if (process.env.FAKE_RCLONE_SHARED_CLIENT) console.error("NOTICE: fake: This remote uses rclone's shared Google Drive client_id, which is being retired");
   for (const f of list) { if (fs.existsSync(path.join(d, f))) { console.error('immutable'); process.exit(1); } const bytes = fs.readFileSync(path.join(src, f)); fs.writeFileSync(path.join(d, f), process.env.FAKE_RCLONE_CORRUPT ? Buffer.concat([bytes, Buffer.from('x')]) : bytes); }
   process.exit(0);
 }
@@ -168,10 +183,21 @@ process.exit(2);
     assert.equal(receipt.head, manifest.git.head);
     assert.equal(receipt.workingTreeDigest, manifest.workingTree.digest);
     assert.match(receipt.verification, /rclone check --download/);
+    assert.deepEqual(receipt.warnings, [], 'a remote with its own client id gives no warning');
     assert.deepEqual(JSON.parse(fs.readFileSync(path.join(dir, 'receipt.json'), 'utf8')), receipt);
     assert.ok(fs.existsSync(path.join(store, remote.split(':')[1], manifest.backupId, 'repo.bundle')));
     assert.throws(() => uploadLib.uploadBackup({ dir, remote, rclone: fakeRclone }), /already exists/);
     assert.ok(!fs.readdirSync(path.join(store, remote.split(':')[1], manifest.backupId)).includes('receipt.json'), 'the local receipt is not uploaded');
+  });
+
+  await scenario("upload: rclone's shared Google client id notice becomes a receipt warning pointing at the fix", async () => {
+    const { root } = makeRepo();
+    const dir = await verifiedBackup(root);
+    process.env.FAKE_RCLONE_SHARED_CLIENT = '1';
+    let receipt;
+    try { receipt = uploadLib.uploadBackup({ dir, remote: nextRemote(), rclone: fakeRclone }); } finally { delete process.env.FAKE_RCLONE_SHARED_CLIENT; }
+    assert.equal(receipt.warnings.length, 1);
+    assert.match(receipt.warnings[0], /being retired.*making-your-own-client-id/);
   });
 
   await scenario('upload: an unverified, tampered or corrupted-in-transit backup is refused and leaves no receipt', async () => {

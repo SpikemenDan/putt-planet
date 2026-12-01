@@ -11,7 +11,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { EXCLUDED_DIRS, SECRET_PATTERNS, git, hashProjectFiles, listProjectFiles, readJson, redactRemote, run, scanForSecrets, sha256File, tar, writeJson } from './lib.mjs';
+import { EXCLUDED_DIRS, SECRET_PATTERNS, git, hashProjectFiles, listProjectFiles, readJson, redactRemote, resolveTar, run, scanForSecrets, sha256File, tar, writeJson } from './lib.mjs';
 
 export const MANIFEST_VERSION = 1;
 /** File paths from `tar -t` output; Windows' bsdtar ends lines with CRLF, GNU tar with LF. Directory entries are skipped. */
@@ -34,6 +34,10 @@ export function createBackup({ root, outDir, now = new Date(), extraExcludes = [
   const secrets = scanForSecrets(root, listing.files.map(f => f.path));
   if (secrets.length) {
     throw new Error('Possible credentials found; nothing was written. Remove them, or pass --exclude <path>:\n' + secrets.map(s => `  ${s.path} (${s.pattern})`).join('\n'));
+  }
+  const nonAscii = listing.files.map(f => f.path).filter(p => /[^\x20-\x7e]/.test(p));
+  if (nonAscii.length && !resolveTar().gnu) {
+    throw new Error('Non-ASCII file names need GNU tar (Git for Windows ships one; this tar is not GNU); nothing was written:\n' + nonAscii.slice(0, 5).map(p => `  ${p}`).join('\n'));
   }
   fs.mkdirSync(dir, { recursive: true });
 

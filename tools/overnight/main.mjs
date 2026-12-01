@@ -62,6 +62,7 @@ async function main(argv) {
     case 'upload': {
       const receipt = uploadBackup({ dir: path.resolve(o._[0] ?? ''), remote: o.remote ?? process.env.PUTT_PALS_BACKUP_REMOTE });
       console.log(`UPLOADED AND VERIFIED: ${receipt.destination}\nReceipt: ${path.join(path.resolve(o._[0]), 'receipt.json')}`);
+      for (const warning of receipt.warnings) console.log('WARNING: ' + warning);
       return 0;
     }
     case 'preflight': {
