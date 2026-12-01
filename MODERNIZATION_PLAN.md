@@ -191,6 +191,10 @@ The owner decided these for VIS-M3 (#175) on 2026-11-14. They replace "colour pi
 - **A smaller, distinguishable palette.** Near-duplicate colours are removed even below the earlier 21-colour minimum; enough colours remain for the 8-player cap with spares. The palette is 12 colours (Pink, Blue, Yellow, Violet, Cyan, Red, Lime, White, Green, Brown, Gray, Black): every pair is at least CIEDE2000 20 apart, and at least 6 apart under simulated deuteranopia, protanopia and tritanopia. Palette indexes changed meaning, so `SERVER_ROOM_VERSION` is 10 (the legacy peer `PROTOCOL_VERSION`, used only by the test transport, stays 6 because it sits inside the simulation fingerprint; it still validates colours at the boundary).
 - **Accepted 2026-11-16.** The owner tried the badge picker and the 12-colour palette in a local two-window preview (`npm run rooms:dev`) and accepted them.
 
+### Decided 2026-11-29
+
+- **Client-trusted gameplay stays ([#441](https://github.com/SpikemenDan/putt-planet/issues/441)).** Online rooms are private, invite-only friend games with no accounts, public rankings or prizes, so each browser keeps simulating its own ball and reporting its scores. The server keeps today's checks only: a score report is bound to the sender's connection, must match the room phase, must be a whole number of at least 1 and must not exceed the score cap. It does not check that the ball reached the cup, so a modified client can report false scores; that is accepted. Plausibility checks (strokes never decreasing, last position near the cup, minimum time per hole) were not chosen because they stop only casual tampering and risk rejecting real shots. Server re-simulation of shot inputs with `src/simulation` was not chosen because it needs a protocol change, power-up and hazard sync, cross-browser float determinism and more server CPU. Revisit if public matchmaking, accounts or leaderboards come into scope.
+
 ## Technology
 
 | Responsibility | Choice (installed) |
@@ -199,7 +203,7 @@ The owner decided these for VIS-M3 (#175) on 2026-11-14. They replace "colour pi
 | Rendering | Three.js 0.186.1, direct (no scene abstraction) |
 | Menus and HUD | React 19 with CSS Modules; physics ticks and mesh transforms stay out of React state |
 | Room lifecycle | XState 5 |
-| Networking today | Modular app: WebSockets to a server-owned room (Cloudflare Worker, SQLite Durable Object; N4 adoption merged, preview deployment and compatible-code-update recovery verified), client-trusted ball physics. Legacy `putt-pals.html`: PeerJS 1.5.4 |
+| Networking today | Modular app: WebSockets to a server-owned room (Cloudflare Worker, SQLite Durable Object; N4 adoption merged, preview deployment and compatible-code-update recovery verified), client-trusted ball physics (kept by owner decision, #441; see Decided 2026-11-29). Legacy `putt-pals.html`: PeerJS 1.5.4 |
 | Networking target | Deployed Cloudflare rooms accepted on separate networks (N4F/N4G) |
 | Audio | Procedural WebAudio synthesis, no audio files |
 | Tests | Node test scripts, jsdom smoke tests, Playwright (Chromium, Firefox, WebKit) |

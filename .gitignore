@@ -11,3 +11,6 @@ test-results/
 .env.*
 !.env.example
 .DS_Store
+
+# Owner's local Gaia source files (Azgaar save, painted planet maps, screenshots); kept outside git
+map/

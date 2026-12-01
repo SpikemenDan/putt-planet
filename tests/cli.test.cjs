@@ -324,6 +324,15 @@ const cli = (...args) => spawnSync(process.execPath, [main, ...args], { encoding
       assert(!files.includes(unrelated), `${unrelated} must not invalidate recorded difficulty`);
     }
   });
+  run('simulation fingerprint ignores CRLF line endings and keeps LF files byte-exact', () => {
+    const { createHash } = require('node:crypto');
+    const lf = Buffer.from('export const a = 1;\n// café – lone \r stays\n', 'utf8');
+    const crlf = Buffer.from(lf.toString('utf8').replace(/\n/g, '\r\n'), 'utf8');
+    assert.equal(provenanceTools.sourceDigest(crlf), provenanceTools.sourceDigest(lf), 'CRLF and LF copies must fingerprint alike');
+    const plain = Buffer.from('export const b = 2;\n', 'utf8');
+    assert.equal(provenanceTools.sourceDigest(plain), createHash('sha256').update(plain).digest('hex'), 'LF files keep their raw-byte digest');
+    assert.notEqual(provenanceTools.sourceDigest(Buffer.from('a\rb\n')), provenanceTools.sourceDigest(Buffer.from('a\nb\n')), 'a lone CR is content, not a line ending');
+  });
   run('all 36 starters retain nominal hole-in-ones; 33 meet the recorded robustness margin', () => {
     const baseline = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/cup-capture/solutions.json'), 'utf8'));
     assert.equal(baseline.results.length, 36);
