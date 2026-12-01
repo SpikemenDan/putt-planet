@@ -7,6 +7,8 @@
  * While they are active the app refuses party rooms (src/app/app.js), because every player must simulate the same
  * physics. Shipped defaults stay in src/shared/tuning.js and are never changed here: export the overrides and have them
  * made defaults deliberately, then re-run the affected solver checks (docs/TUNING.md).
+ * Before reloading, the courses are checked with the staged values (checkCoursesInWorker), because values inside their
+ * ranges can still break every course (a ball too big for the tees), and the game would then fail to start.
  */
 
 import { DEFAULT_TUNING, TUNING, TUNING_FIELDS, TUNING_STARTUP, createTuning } from '../shared/tuning.js';
@@ -40,11 +42,46 @@ function flatten(nested) {
   return flat;
 }
 
+const COURSE_CHECK_TIMEOUT_MS = 30000;
+
 /**
- * @param {{storage?: Storage|null, location?: {href: string, assign: (url: string) => void}|null, running?: object, startup?: {overridden: boolean, problem: string|null}}} [options]
- *   `running` and `startup` are what this page loaded with (TUNING and TUNING_STARTUP); tests inject them.
+ * Loads the courses with nested gameplay overrides in a fresh module worker (src/devtools/course-check-worker.js) and
+ * resolves to the problems found, empty when every course loads. Browser only.
  */
-export function createGameplayTuner({ storage = null, location = null, running = TUNING, startup = TUNING_STARTUP } = {}) {
+export function checkCoursesInWorker(tuning) {
+  return new Promise(resolve => {
+    let worker;
+    const done = problems => { clearTimeout(timer); worker?.terminate(); resolve(problems); };
+    const timer = setTimeout(() => done(['The course check did not finish in time']), COURSE_CHECK_TIMEOUT_MS);
+    try {
+      worker = new Worker(new URL('./course-check-worker.js', import.meta.url), { type: 'module' });
+      worker.onmessage = ({ data }) => done(Array.isArray(data?.problems) ? data.problems.map(String) : ['The course check failed']);
+      worker.onerror = event => { event.preventDefault?.(); done(['The course check failed: ' + (event.message || 'worker error')]); };
+      worker.postMessage({ tuning });
+    } catch (error) { done(['The course check could not start: ' + error.message]); }
+  });
+}
+
+/** One readable sentence for course problems: each integrity rule with how many courses break it, then the first problem. */
+export function summarizeCourseProblems(problems) {
+  const rules = new Map();
+  for (const line of problems) {
+    const rule = /\[([a-z0-9-]+)\]/.exec(line)?.[1];
+    if (!rule) continue;
+    if (!rules.has(rule)) rules.set(rule, new Set());
+    rules.get(rule).add(/^Course (\d+)/.exec(line)?.[1] ?? line);
+  }
+  const counts = [...rules].map(([rule, courses]) => rule + ' on ' + courses.size + (courses.size === 1 ? ' course' : ' courses'));
+  return 'Not applied: the courses fail their checks with these values' + (counts.length ? ' (' + counts.join(', ') + ')' : '') + '. First problem: ' + problems[0];
+}
+
+/**
+ * @param {{storage?: Storage|null, location?: {href: string, assign: (url: string) => void}|null, running?: object, startup?: {overridden: boolean, problem: string|null}, checkCourses?: ((tuning: object) => Promise<string[]>)|null}} [options]
+ *   `running` and `startup` are what this page loaded with (TUNING and TUNING_STARTUP); tests inject them.
+ *   `checkCourses` loads the courses with nested overrides and resolves to their problems (checkCoursesInWorker in the
+ *   browser); without it the courses are not checked before reloading.
+ */
+export function createGameplayTuner({ storage = null, location = null, running = TUNING, startup = TUNING_STARTUP, checkCourses = null } = {}) {
   const listeners = new Set();
   let staged = {};
   try { const stored = readStoredOverrides(storage); if (stored) staged = flatten(stored); } catch { staged = {}; }
@@ -97,15 +134,21 @@ export function createGameplayTuner({ storage = null, location = null, running =
       notify();
     },
     /**
-     * Restarts the game with the staged overrides: stores them for this tab and reloads with ?tune. With nothing staged
-     * it clears them and reloads without ?tune, back to shipped values.
+     * Restarts the game with the staged overrides: checks the courses with them, stores them for this tab and reloads
+     * with ?tune. Rejects, storing nothing and not reloading, when a course would fail to load. With nothing staged it
+     * clears them and reloads without ?tune, back to shipped values.
      */
-    applyAndReload() {
+    async applyAndReload() {
       if (!location) throw new Error('Reload is not available here');
       const url = new URL(location.href);
-      const any = Object.keys(staged).length > 0;
+      const flat = { ...staged };
+      const any = Object.keys(flat).length > 0;
+      if (any && checkCourses) {
+        const problems = await checkCourses(nest(flat));
+        if (problems.length) throw new Error(summarizeCourseProblems(problems));
+      }
       try {
-        if (any) storage?.setItem(GAMEPLAY_OVERRIDES_STORAGE_KEY, api.exportJson()); else storage?.removeItem(GAMEPLAY_OVERRIDES_STORAGE_KEY);
+        if (any) storage?.setItem(GAMEPLAY_OVERRIDES_STORAGE_KEY, JSON.stringify({ version: GAMEPLAY_OVERRIDES_VERSION, tuning: nest(flat) }, null, 2)); else storage?.removeItem(GAMEPLAY_OVERRIDES_STORAGE_KEY);
       } catch { throw new Error('Could not store the overrides (storage is blocked)'); }
       if (any) url.searchParams.set(GAMEPLAY_OVERRIDES_PARAM, ''); else url.searchParams.delete(GAMEPLAY_OVERRIDES_PARAM);
       location.assign(url.toString());
