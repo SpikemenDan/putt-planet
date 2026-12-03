@@ -19,6 +19,7 @@ import { calculateTimeoutScore } from '../shared/scoring.js';
 import { auraAcceleration, ballRadiusOf, clearAtRest } from '../gameplay/effects.js';
 import { evaluateGlobalHazards, hazardHoldsBall } from '../gameplay/global-hazards.js';
 import { bumperContact, orbitalAcceleration, orbitalHolds } from './deployables.js';
+import { enterRide, releaseRide, rideAt, stepRide } from './rides.js';
 
 export const GRAVITY = TUNING.gravity;
 export const WALL_HEIGHT = TUNING.wallHeight;
@@ -632,6 +633,7 @@ export function outOfBounds(player, course, events = []) {
   player.moving = false;
   player.tubeState = null;
   player.tubeCooldown = 0;
+  if (player.rideState) releaseRide(player);
   clearAtRest(player);
   player.prevPosition = null;
 
@@ -655,6 +657,7 @@ export function stopBall(player, events = []) {
   player.moving = false;
   player.tubeState = null;
   player.tubeCooldown = 0;
+  if (player.rideState) releaseRide(player);
   clearAtRest(player);
 
   events.push({
@@ -752,6 +755,13 @@ function stepBallTick(player, course, dt, hazardTime, globalHazardTuning, course
       });
       return events;
     }
+  }
+  if (player.rideState) { // Rapier ride (#448 spike): the ride world moves the ball until it leaves the ride or stops
+    const ride = stepRide(player, course, dt, ballRadiusOf(player), gravity, REST);
+    for (const event of ride.events) events.push({ type: SimulationEventTypes.HAZARD, ...event });
+    if (ride.done === 'rest') stopBall(player, events);
+    else if (player.z < -70) outOfBounds(player, course, events);
+    return events; // the ride world already moved the ball this tick
   }
   if (player.auraSources?.length) { // Love / Hate Ball of other players (G1d); absent or empty leaves every result unchanged
     const [ax, ay] = auraAcceleration(player.auraSources, player.x, player.y, dt);
@@ -1259,6 +1269,15 @@ function stepBallTick(player, course, dt, hazardTime, globalHazardTuning, course
         });
         return events;
       }
+    }
+  }
+
+  // Rapier rides (#448 spike): entering a ride's box hands the ball to the ride world
+  if (course.rides?.length && !player.rideState) {
+    const ride = rideAt(course, player.x, player.y, player.z, R);
+    if (ride) {
+      events.push({ type: SimulationEventTypes.HAZARD, ...enterRide(player, ride, R, gravity) });
+      return events;
     }
   }
 

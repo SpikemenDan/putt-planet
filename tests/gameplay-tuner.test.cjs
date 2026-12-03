@@ -176,7 +176,7 @@ async function run() {
   const section = doc.querySelector('.pp-tune-gameplay');
   assert.ok(section, 'the editable section is present');
   assert.equal(doc.querySelectorAll('.pp-tune-ro').length, 0, 'no read-only list alongside it');
-  assert.equal(section.querySelectorAll('input[type=range]').length, 109, "scoring.maxHoleScore is retired (#444)");
+  assert.equal(section.querySelectorAll('input[type=range]').length, 114, "scoring.maxHoleScore is retired (#444); five Rapier ride settings added (#448)");
   assert.ok([...section.querySelectorAll('.pp-tune-group > summary')].some(s => s.textContent === 'surface'), 'grouped by domain');
   assert.equal([...doc.querySelectorAll('.pp-tune-badge')].find(b => /TEMP PHYSICS/.test(b.textContent)).hidden, false);
   assert.match(section.textContent, /Party rooms are refused/);

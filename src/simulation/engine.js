@@ -22,6 +22,7 @@ import {
   cupOf,
   GRAVITY,
 } from './physics.js';
+import { releaseRide } from './rides.js';
 
 /**
  * Resolves a course definition for a specific putt index.
@@ -239,6 +240,7 @@ export class SimulationEngine {
    * Disposes the simulation and clears all player records.
    */
   dispose() {
+    for (const player of this.players.values()) if (player.rideState) releaseRide(player);
     this.players.clear();
     this.disposed = true;
   }

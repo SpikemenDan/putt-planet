@@ -3,6 +3,7 @@ import { validateCourseStructures } from './structures.js';
 import { validateCourseIslands } from './islands.js';
 import { validateCurvedRamps, validateTierDrops } from './ramps-drops.js';
 import { validateCourseTubes } from './tubes.js';
+import { validateCourseRides } from './rides.js';
 import { validateCourseWater } from './water.js';
 import { validateCourseWind } from './wind.js';
 import { validateCourseCups } from './cups.js';
@@ -36,6 +37,7 @@ export function validateCourseGeometry(course) {
   errors.push(...validateCurvedRamps(course.curvedRamps));
   errors.push(...validateTierDrops(course.drops));
   errors.push(...validateCourseTubes(course.tubes));
+  errors.push(...validateCourseRides(course.rides));
   errors.push(...validateCourseWater(course.water));
   errors.push(...validateCourseWind(course.wind));
   errors.push(...validateCourseCups(course.cups));
