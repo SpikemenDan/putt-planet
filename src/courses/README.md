@@ -139,3 +139,14 @@ Course difficulty is classified into standardized difficulty bands (`DIFFICULTY_
 with development chambers appended. Use `--courses` with the existing CLI
 commands to inspect, shoot and solve them. The normal catalog and voting pool
 are unchanged.
+
+## Course-design lint
+
+`node tools/cli/main.mjs lint [map ...] [--routes <par-report.json>] [--json]` reports, per level, on the measurable principles in [the level audit](../../docs/reviews/LEVEL_AUDIT.md) ("Design principles"). With no map it reports every level. It reads course data and the recorded par evidence (default `tests/fixtures/world-maps/par-routes.json`) and runs no solver search. It is a report only: findings are marked `!!` and the command still exits 0. Exit 1 means invalid arguments. Whether it gates CI is decided after the pilot levels (#256).
+
+- **Aces (principle 2):** robust one-stroke routes in the evidence. More than 2 per level is a finding, and so is any ace at the solver's lowest grid power (`PAR_SOLVER_CONFIG.powerStart`, 0.3). Levels without recorded evidence (currently maps 0–21) say so instead.
+- **Gaia gravity (principle 3, Ares and Luna only):** each recorded route is replayed once, with the nominal shot only, through the shared `SimulationEngine` at Gaia's gravity. At least 3 of 6 routes on Ares and 4 of 6 on Luna should stop sinking. This is the audit's method, and on the current data it reproduces the audit's figures (Ares 15 of 48, Luna 21 of 48). `tests/world-maps.test.cjs` counts differently (a robust replay) and reports a different number.
+- **Reskins (principle 7):** interior wall rectangles and exact tee/cup pairs shared with any other level. Walls whose long side covers at least 90% of the playable extent (perimeter and chamber dividers) are island structure and are not compared, so the counts are lower than the audit's whole-wall figures.
+- **Tee run-up (principle 9):** straight-line room behind each tee, measured away from the cup, to the first wall or the edge of the playable tiles. Under 40 units is a finding. Pits, platforms and other hazards are not counted as obstructions.
+
+Evidence whose fingerprint no longer matches the course, simulation or solver is listed as stale and left out of the counts; regenerate it with `tools/cli/measure-par.mjs`. The thresholds are in `LINT_RULES` in `tools/cli/lint.mjs`. `npm run test:cli` runs `tests/course-lint.test.cjs`, which checks each rule against hand-built courses.
