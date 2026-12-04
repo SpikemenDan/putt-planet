@@ -17,6 +17,8 @@ const STYLE = `
 [data-ui=audio-board] .cue:hover{background:#ffd23f}
 [data-ui=audio-board] .all{background:#e8e2ff}
 [data-ui=audio-board] .note,[data-ui=audio-board] .status{margin:6px 0 0;font-weight:400;line-height:1.35}
+[data-ui=audio-board].hosted{position:static;z-index:auto;display:block}
+[data-ui=audio-board].hosted .drawer{width:auto;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none;background:none}
 `;
 
 /**
@@ -41,11 +43,13 @@ export const BOARD = Object.freeze([
 const GAP_MS = 900;
 
 /** @param {Document} doc @param {{audio: {unlock(): Promise<boolean>, play(name: string, position: null, volume: number): boolean}, display?: object}} app */
-export function mountAudioBoard(doc, app, { setTimeout: later = (fn, ms) => doc.defaultView.setTimeout(fn, ms) } = {}) {
+/** `host` (src/devtools/dev-menu.js) shows the drawer inside the dev menu's Sound tab instead of the bottom-left tab. */
+export function mountAudioBoard(doc, app, { setTimeout: later = (fn, ms) => doc.defaultView.setTimeout(fn, ms), host = null } = {}) {
   const style = doc.createElement('style'); style.textContent = STYLE;
   const box = doc.createElement('div'); box.dataset.ui = 'audio-board';
   const tab = doc.createElement('button'); tab.type = 'button'; tab.className = 'tab'; tab.textContent = 'Sound board'; tab.setAttribute('aria-expanded', 'false');
-  const drawer = doc.createElement('div'); drawer.className = 'drawer'; drawer.hidden = true;
+  const drawer = doc.createElement('div'); drawer.className = 'drawer'; drawer.hidden = !host;
+  if (host) box.classList.add('hosted');
   const note = doc.createElement('p'); note.className = 'note';
   note.textContent = 'Each button plays a sound at its in-game volume. Set each family\'s level with the tuning panel (display > audio); a change applies to the next sound.';
   const status = doc.createElement('p'); status.className = 'status'; status.setAttribute('role', 'status');
@@ -76,8 +80,8 @@ export function mountAudioBoard(doc, app, { setTimeout: later = (fn, ms) => doc.
   }
   drawer.append(note, status);
   tab.addEventListener('click', () => { drawer.hidden = !drawer.hidden; tab.setAttribute('aria-expanded', String(!drawer.hidden)); if (drawer.hidden) stop(); });
-  box.append(tab, drawer);
-  doc.head.append(style); doc.body.append(box);
+  if (host) box.append(drawer); else box.append(tab, drawer);
+  doc.head.append(style); (host ?? doc.body).append(box);
   return () => { stop(); box.remove(); style.remove(); };
 }
 

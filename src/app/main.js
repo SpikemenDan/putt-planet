@@ -28,9 +28,16 @@ if (tuner) {
   }, 300);
   if (new URLSearchParams(window.location.search).has('art')) import('../devtools/map-art.js').then(({ mountMapArt }) => mountMapArt(document)).catch(error => console.error('Dev tool failed to load (?art)', error)); // ?art: the flat master map on its own
   if (new URLSearchParams(window.location.search).has('gallery')) import('../devtools/planet-gallery.js').then(({ mountPlanetGallery }) => mountPlanetGallery(document)).catch(error => console.error('Dev tool failed to load (?gallery)', error)); // ?gallery: live close-ups of the loading-screen city, ship and plane
-  Promise.all([import('../devtools/panel.js'), import('../devtools/sources.js'), import('../devtools/powerup-catalog.js'), import('../devtools/loading-preview.js'), import('../devtools/gameplay-tuner.js')]).then(([{ mountTuningPanel }, { sources, tuning }, { mountPowerupCatalog }, { mountLoadingPreview }, { createGameplayTuner, checkCoursesInWorker }]) => { mountTuningPanel(document, tuner, { sources, tuning, gameplay: createGameplayTuner({ storage: devStorage(), location: window.location, checkCourses: checkCoursesInWorker }) }); mountPowerupCatalog(document, app); mountLoadingPreview(document, app); }).catch(error => console.error('Dev tools failed to load', error));
-  import('../devtools/audio-board.js').then(({ mountAudioBoard }) => mountAudioBoard(document, app)).catch(error => console.error('Dev tool failed to load (sound board)', error)); // A1: every game sound, grouped by its DISPLAY audio level
-  if (worldPreview) import('../devtools/world-preview.js').then(({ mountWorldPreview }) => mountWorldPreview(document, worldPreview, app)).catch(error => console.error('Dev tool failed to load (?world)', error));
+  // #475: one dev menu with a tab per tool; the tabs are made up front so their order never depends on which module loads first.
+  import('../devtools/dev-menu.js').then(({ mountDevMenu }) => {
+    const menu = mountDevMenu(document, { storage: devStorage() });
+    const tab = { tuning: menu.addTab('tuning', 'Tuning'), powerups: menu.addTab('powerups', 'Power-ups'), loading: menu.addTab('loading', 'Loading'), sound: menu.addTab('sound', 'Sound'), world: worldPreview ? menu.addTab('world', 'World') : null };
+    Promise.all([import('../devtools/panel.js'), import('../devtools/sources.js'), import('../devtools/gameplay-tuner.js')]).then(([{ mountTuningPanel }, { sources, tuning }, { createGameplayTuner, checkCoursesInWorker }]) => mountTuningPanel(document, tuner, { sources, tuning, gameplay: createGameplayTuner({ storage: devStorage(), location: window.location, checkCourses: checkCoursesInWorker }), host: tab.tuning, badgeHost: menu.badgeHost })).catch(error => console.error('Dev tool failed to load (tuning)', error));
+    import('../devtools/powerup-catalog.js').then(({ mountPowerupCatalog }) => mountPowerupCatalog(document, app, undefined, { host: tab.powerups })).catch(error => console.error('Dev tool failed to load (power-ups)', error));
+    import('../devtools/loading-preview.js').then(({ mountLoadingPreview }) => mountLoadingPreview(document, app, { host: tab.loading })).catch(error => console.error('Dev tool failed to load (loading)', error));
+    import('../devtools/audio-board.js').then(({ mountAudioBoard }) => mountAudioBoard(document, app, { host: tab.sound })).catch(error => console.error('Dev tool failed to load (sound board)', error)); // A1: every game sound, grouped by its DISPLAY audio level
+    if (worldPreview) import('../devtools/world-preview.js').then(({ mountWorldPreview }) => mountWorldPreview(document, worldPreview, app, { host: tab.world })).catch(error => console.error('Dev tool failed to load (?world)', error));
+  }).catch(error => console.error('Dev menu failed to load', error));
 }
 // Development/test hook, inert in normal play: lets browser checks inspect the running app.
 if (window.__PP_APP_HOOK) window.__ppApp = app;

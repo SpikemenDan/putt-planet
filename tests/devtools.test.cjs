@@ -112,6 +112,54 @@ async function run() {
   panel.dispose();
   assert.equal(doc.querySelector('.pp-tune'), null);
   dom.window.close();
+
+  // Dev menu (#475): one launcher, a tab per tool, the tools mounted inside their tabs, and TEMP badges on the launcher.
+  {
+    const { mountDevMenu, DEV_MENU_STORAGE_KEY } = await import('../src/devtools/dev-menu.js');
+    const { mountPowerupCatalog } = await import('../src/devtools/powerup-catalog.js');
+    const { mountLoadingPreview } = await import('../src/devtools/loading-preview.js');
+    const menuDom = new JSDOM('<!doctype html><html><head></head><body></body></html>', { url: 'http://localhost/' });
+    const mdoc = menuDom.window.document;
+    const store = new Map(), storage = { getItem: k => store.get(k) ?? null, setItem: (k, v) => store.set(k, v) };
+    const menu = mountDevMenu(mdoc, { storage });
+    const tuningPane = menu.addTab('tuning', 'Tuning'), powerPane = menu.addTab('powerups', 'Power-ups'), loadPane = menu.addTab('loading', 'Loading');
+    const menuTuner = createDisplayTuner();
+    mountTuningPanel(mdoc, menuTuner, { host: tuningPane, badgeHost: menu.badgeHost });
+    const fakeApp = { grantItem: () => true, store: { getSnapshot: () => ({ landing: { connecting: false } }), setLocal() {}, announce() {} } };
+    mountPowerupCatalog(mdoc, fakeApp, undefined, { host: powerPane });
+    mountLoadingPreview(mdoc, fakeApp, { host: loadPane });
+    // Nothing floats on its own any more: the only direct child of <body> is the menu, and the tools' own toggles are gone.
+    assert.deepEqual([...mdoc.body.children].map(n => n.dataset.ui), ['dev-menu']);
+    assert.equal(mdoc.querySelector('.pp-tune-toggle'), null, 'the tuning panel has no toggle of its own in the menu');
+    assert.equal(mdoc.querySelector('[data-ui=powerup-catalog] .tab'), null, 'the power-up catalog has no edge tab in the menu');
+    assert.equal(mdoc.querySelector('[data-ui=powerup-catalog] .drawer').hidden, false);
+    assert.equal(mdoc.querySelector('[data-ui=loading-preview]').style.position, '', 'the loading controls are not fixed to the corner');
+    // Closed by default; the launcher opens it on the first tab, and choosing a tab shows only its pane.
+    const panelEl = mdoc.querySelector('.pp-devmenu-panel'), launcher = mdoc.querySelector('.pp-devmenu-launch');
+    assert.equal(panelEl.hidden, true);
+    launcher.click();
+    assert.equal(panelEl.hidden, false); assert.equal(launcher.getAttribute('aria-expanded'), 'true');
+    assert.deepEqual([tuningPane, powerPane, loadPane].map(p => p.hidden), [false, true, true]);
+    mdoc.querySelector('[data-tab=powerups]').click();
+    assert.deepEqual([tuningPane, powerPane, loadPane].map(p => p.hidden), [true, false, true]);
+    assert.deepEqual(JSON.parse(store.get(DEV_MENU_STORAGE_KEY)), { open: true, tab: 'powerups' }, 'remembered for this tab');
+    // The TEMP badge sits on the launcher, so an active override shows even with the menu closed.
+    launcher.click(); assert.equal(panelEl.hidden, true);
+    const tempBadge = launcher.querySelector('.pp-tune-badge');
+    assert.ok(tempBadge, 'badge lives on the launcher'); assert.equal(tempBadge.hidden, true);
+    menuTuner.set(DISPLAY_FIELDS[0][0], DISPLAY_FIELDS[0][2]);
+    assert.equal(tempBadge.hidden, false, 'an override lights the launcher badge');
+    // A reload restores the open state and tab.
+    launcher.click();
+    menu.dispose();
+    assert.equal(mdoc.querySelector('[data-ui=dev-menu]'), null);
+    const again = mountDevMenu(mdoc, { storage });
+    const t2 = again.addTab('tuning', 'Tuning'), p2 = again.addTab('powerups', 'Power-ups');
+    assert.equal(mdoc.querySelector('.pp-devmenu-panel').hidden, false);
+    assert.deepEqual([t2.hidden, p2.hidden], [true, false]);
+    again.dispose();
+    menuDom.window.close();
+  }
   console.log('ALL DEVTOOLS TESTS PASSED');
 }
 run().catch(e => { console.error('FAILED with error:', e); process.exitCode = 1; });
