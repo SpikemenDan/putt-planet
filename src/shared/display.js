@@ -12,7 +12,8 @@
  * src/ui/SoloSteps.jsx, as CSS variables) uses a multiplier and seconds; the `space` group (the Solo
  * destination view in src/render/planet-scene.js) uses seconds, fractions and a multiplier. The `atlas` group (the 3D level select,
  * src/render/atlas-scene.js and src/ui/WorldSelect.jsx) uses a multiplier, seconds and a fraction. The `environment` group (VIS-E
- * world atmosphere, src/render/atmosphere.js) holds multipliers for the Ares and Luna scenery.
+ * world atmosphere, src/render/atmosphere.js) holds multipliers for the Ares and Luna scenery. The `audio` group (A1, src/audio/adapter.js)
+ * holds the output level as a gain and one loudness multiplier per family of sounds; it is local to each player and never sent.
  */
 
 /** Field spec: [dotted path, min, max, description]. Drives validation and docs/DISPLAY.md. */
@@ -72,6 +73,14 @@ export const DISPLAY_FIELDS = Object.freeze([
   ['environment.lunaDust', 0, 2, 'Luna courses: brightness of the floating dust motes (0 hides them). Visual only.'],
   ['environment.lunaDustDensity', 0, 2, 'Luna courses: how many dust motes and sun particles fill the air, as a multiplier of 2400 motes and 600 particles (plus 420 and 60 close around the camera). Visual only.'],
   ['environment.lunaSolar', 0, 2, 'Luna courses: strength of solar activity: the sun particles and the gold wash of each solar flare (0 hides them). Visual only.'],
+  ['audio.master', 0, 1, 'Output level of all game sound before each player sets their own volume, as a gain (0 is silent). Was a fixed 0.7.'],
+  ['audio.menu', 0, 2, 'Loudness of the menu hover and click sounds, as a multiplier (0 silences them).'],
+  ['audio.turn', 0, 2, 'Loudness of the turn cues: the your-turn sting, the ready ring when the ball comes to rest and the warp between holes, as a multiplier.'],
+  ['audio.stroke', 0, 2, 'Loudness of putts and wall bounces, as a multiplier.'],
+  ['audio.cup', 0, 2, 'Loudness of the cup sounds: holing out and the time-out sink, as a multiplier.'],
+  ['audio.celebration', 0, 2, 'Loudness of the hole-in-one fanfare and the event banner chime, as a multiplier.'],
+  ['audio.powerup', 0, 2, 'Loudness of the power-up pickup sweep and every power-up accent (pu_*), as a multiplier.'],
+  ['audio.hazard', 0, 2, 'Loudness of hazards: water splash, bounce pads, teleporters, lightning strikes and bumper hits and breaks, as a multiplier.'],
 ]);
 
 /** Values the renderer used before they were parameterized. */
@@ -85,6 +94,7 @@ export const DEFAULT_DISPLAY = {
   lobbyLook: { glow: 1, flipSeconds: 0.5 },
   atlas: { detail: 0.8, flightSeconds: 1.15, flightArc: 0.15, flags: 1, stagger: 0.07 },
   environment: { aresWind: 1, aresWindDensity: 1, lunaDust: 1, lunaDustDensity: 1, lunaSolar: 1 },
+  audio: { master: 0.7, menu: 1, turn: 1, stroke: 1, cup: 1, celebration: 1, powerup: 1, hazard: 1 },
 };
 
 const read = (obj, path) => path.split('.').reduce((o, k) => (o == null ? undefined : o[k]), obj);

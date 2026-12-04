@@ -1,1 +1,1 @@
-export { createAudioAdapter } from './adapter.js';
+export { AUDIO_GROUPS, createAudioAdapter } from './adapter.js';
