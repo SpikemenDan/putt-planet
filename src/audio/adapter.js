@@ -1,6 +1,7 @@
 import { createRecipes } from './recipes.js';
 import { simToWorld } from '../shared/coords.js';
 import { SHOT_POWER } from '../shared/constants.js';
+import { DISPLAY } from '../shared/display.js';
 
 const vector = v => Array.isArray(v) && v.length === 3 && v.every(Number.isFinite);
 const point = p => p && [p.x, p.y, p.z].every(Number.isFinite);
@@ -12,15 +13,41 @@ const defaultStorage = () => { try { return globalThis.window?.localStorage ?? n
 
 /** Application-owned audio: reuse across rooms; reset voices per room; dispose on app teardown. */
 const POWERUP_CUES = new Set(['mag', 'steady', 'chip', 'ghost', 'small', 'tall', 'sticky', 'aim360', 'aim180', 'love', 'hate', 'bumper', 'orbital', 'rain', 'snow', 'wind', 'lightning', 'tornado', 'hurricane']);
+/** The DISPLAY audio level (display.audio.<group>) that scales each cue; every pu_* cue is a power-up. */
+export const AUDIO_GROUPS = Object.freeze({
+  menu_hover: 'menu', menu_click: 'menu',
+  ready: 'turn', ring: 'turn', warp: 'turn',
+  putt: 'stroke', bounce: 'stroke',
+  sink: 'cup', sinkover: 'cup',
+  hio: 'celebration', event: 'celebration',
+  power: 'powerup', ...Object.fromEntries([...POWERUP_CUES].map(id => ['pu_' + id, 'powerup'])),
+  splash: 'hazard', boing: 'hazard', teleport: 'hazard', lightning: 'hazard',
+  bumper_hit: 'hazard', orbital_hit: 'hazard', bumper_break: 'hazard', orbital_break: 'hazard',
+});
 
 export function createAudioAdapter({ createContext = defaultContext, storage = defaultStorage(), random = Math.random,
-  onError = () => {}, maxVoices = 32 } = {}) {
+  onError = () => {}, maxVoices = 32, display = DISPLAY } = {}) {
   if (typeof createContext !== 'function' || typeof random !== 'function' || typeof onError !== 'function'
     || !Number.isInteger(maxVoices) || maxVoices < 1 || maxVoices > 128) throw new Error('Invalid audio dependencies');
   let context = null, master = null, noise = null, muted = false, disposed = false, resumePending = null, closePending = null, failedClose = null;
   const voices = new Set(), bindings = new Map();
   const report = error => { try { onError(error); } catch { /* Diagnostics must not interrupt game teardown. */ } };
   let volume = 1;
+  // Read live, so the development tuner's sliders change the next sound; a non-finite level falls back to the shipped default.
+  const finite = (value, fallback) => (Number.isFinite(value) && value >= 0 ? value : fallback);
+  const outputLevel = () => (muted ? 0 : finite(display.audio?.master, .7) * volume);
+  function groupLevel(group) {
+    switch (group) {
+      case 'menu': return finite(display.audio?.menu, 1);
+      case 'turn': return finite(display.audio?.turn, 1);
+      case 'stroke': return finite(display.audio?.stroke, 1);
+      case 'cup': return finite(display.audio?.cup, 1);
+      case 'celebration': return finite(display.audio?.celebration, 1);
+      case 'powerup': return finite(display.audio?.powerup, 1);
+      case 'hazard': return finite(display.audio?.hazard, 1);
+      default: return 1;
+    }
+  }
   try { muted = storage?.getItem('pp_mute') === '1'; const v = Number(storage?.getItem('pp_volume') ?? 1); if (v >= 0 && v <= 1) volume = v; } catch { /* Storage can be denied. */ }
   const disconnect = node => { try { node.disconnect(); } catch { /* Already disconnected. */ } };
   const closeContext = c => {
@@ -67,7 +94,7 @@ export function createAudioAdapter({ createContext = defaultContext, storage = d
       try {
         created = createContext();
         if (!created) return Promise.resolve(false);
-        gain = created.createGain(); gain.gain.value = muted ? 0 : .7 * volume; gain.connect(created.destination);
+        gain = created.createGain(); gain.gain.value = outputLevel(); gain.connect(created.destination);
         const buffer = created.createBuffer(1, Math.floor(created.sampleRate * .5), created.sampleRate);
         const samples = buffer.getChannelData(0);
         for (let i = 0; i < samples.length; i++) samples[i] = random() * 2 - 1;
@@ -97,7 +124,8 @@ export function createAudioAdapter({ createContext = defaultContext, storage = d
     if (!Object.hasOwn(recipes, name)) return false;
     voices.add(voice);
     try {
-      const gain = context.createGain(); voice.nodes.add(gain); gain.gain.value = volume;
+      master.gain.value = outputLevel();
+      const gain = context.createGain(); voice.nodes.add(gain); gain.gain.value = volume * groupLevel(AUDIO_GROUPS[name]);
       if (position && context.createPanner) {
         const panner = context.createPanner(); voice.nodes.add(panner);
         panner.panningModel = 'equalpower'; panner.distanceModel = 'inverse';
@@ -115,7 +143,7 @@ export function createAudioAdapter({ createContext = defaultContext, storage = d
     if (disposed || typeof value !== 'boolean') return false;
     muted = value;
     try { storage?.setItem('pp_mute', muted ? '1' : '0'); } catch { /* Optional persistence. */ }
-    if (master) master.gain.value = muted ? 0 : .7 * volume;
+    if (master) master.gain.value = outputLevel();
     // Stop scheduled tails so unmuting cannot revive a stale sink/banner.
     if (muted) for (const voice of [...voices]) finishVoice(voice, true);
     return true;
@@ -124,7 +152,7 @@ export function createAudioAdapter({ createContext = defaultContext, storage = d
   function setVolume(value) {
     if (!(value >= 0 && value <= 1)) return false;
     volume = value;
-    if (master) master.gain.value = muted ? 0 : .7 * volume;
+    if (master) master.gain.value = outputLevel();
     try { storage?.setItem('pp_volume', String(value)); } catch { /* Storage can be denied. */ }
     return true;
   }

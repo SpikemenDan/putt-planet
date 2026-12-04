@@ -29,3 +29,11 @@ Real-browser listening, sound balance, spatial feel, autoplay permissions and in
 Coordinator review checked literal recipe parity, event directions/coordinates, one context per application, synchronous gesture resume, shared pending unlock/failed-context cleanup, mute persistence/preview, owned ended callbacks/nodes, partial allocation failure, idempotent unbind/reset/dispose, source capacity and downstream scope. No independent reviewer identity or real-browser listening is implied by this review.
 
 PR #25 must pass current-head baseline-ci and merge under the user's bounded completion authorization. The associated status/roadmap acceptance records are effective only after merge and merged-main verification, which are recorded in #10. Current-head CI and final commit/merge identities are recorded in PR #25; do not infer hosted results from local tests. Real listening/autoplay remains the separate downstream gate described above.
+
+## Owner listening review (#442, 2026-12-01)
+
+Branch docs/audio-review; tooling commit 4192b1a. The owner was given a local development preview (vite dev on http://localhost:5184) with a "Sound board" tab that plays every cue at its in-game volume, grouped as menus, turn cues, strokes, cups, power-ups (M1e accents, deployable placements and weather casts), hazards and celebrations, plus tuning-panel sliders for `display.audio` (master and one level per family). The listening list asked for real speakers or headphones.
+
+Owner verdict, verbatim: "All sound good". No sound was reported as harsh, wrong, missing or out of balance, and no level was changed. The approved levels are therefore the shipped defaults in src/shared/display.js: `audio.master` 0.7 (the legacy master gain) and every family level 1, which reproduce the pre-review sound exactly. The playback device and which cues were played individually were not stated, so this record claims only the verdict above.
+
+Not covered by this review: autoplay behaviour in other browsers, spatial (positional) feel in a multiplayer match, and separate-network play.
