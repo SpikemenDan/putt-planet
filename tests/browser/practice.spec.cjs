@@ -8,9 +8,9 @@ test('putt practice: the picker starts a putt, completion replays it, the bar st
   await ana.solo('putt_practice');
   await expect(ana.ui('map-select')).toBeVisible();
   await pickMap(ana.page);
-  await ana.button('Putt 3 · Par 2').click();
+  await ana.button('Putt 3 · Par 3').click();
   await until(async () => (await ana.ready()) && (await page.evaluate(() => window.__ppApp.putt?.puttIndex)) === 2, { label: 'putt 3' });
-  await expect(ana.ui('hud-info')).toContainText('Switchback Garden · PUTT 3/6 · PAR 2 · STROKES 0 · PRACTICE');
+  await expect(ana.ui('hud-info')).toContainText('Switchback Garden · PUTT 3/6 · PAR 3 · STROKES 0 · PRACTICE');
   const transitioning = await page.evaluate(() => window.__ppApp.view.rig.transitioning);
   expect(transitioning).toBe(false);
 
@@ -64,7 +64,7 @@ test('course practice: a real two-minute timeout scores par + penalty and the ma
     await until(async () => (await ana.snapshot()).players.solo.scores.length > k, { label: 'sink ' + (k + 1) });
   }
   await expect(ana.ui('results')).toBeVisible({ timeout: 30_000 });
-  await expect(ana.ui('results').locator('p').first()).toHaveText('Switchback Garden: Ana 10 (-2). Practice round finished.');
+  await expect(ana.ui('results').locator('p').first()).toHaveText('Switchback Garden: Ana 14 (-3). Practice round finished.');
   await ana.button('Pick another map').click();
   await expect(ana.ui('map-select')).toBeVisible();
   expect(ana.errors, 'no page or console errors').toEqual([]);

@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { createHash } = require('node:crypto');
 const { JSDOM } = require('jsdom');
+const reference = require('./support/legacy-reference.cjs');
 
 const root = path.resolve(__dirname, '..');
 const TAPE_FILE = path.join(__dirname, 'fixtures/legacy-reference/render-tape.json');
@@ -227,7 +228,8 @@ let TUNING;
       const putts = definitions[map].putts ? definitions[map].putts.length : 1;
       for (let putt = 0; putt < putts; putt++) {
         const expected = await ora('course');
-        const build = view.setCourse(definitions[map], putt);
+        const def = map === 0 ? reference.arenas()['Switchback Garden'].course : definitions[map];
+        const build = view.setCourse(def, putt);
         if (expected.time !== null) view.renderer.library.time.value = expected.time;
         const label = `course ${map} (${definitions[map].name}) putt ${putt}`;
         const mineChildren = build.group.children.filter(c => !c.userData.fillet).map(c => sha(node(c)));
@@ -298,10 +300,10 @@ let TUNING;
   });
 
   await scenario('frames: moving ball spins, trails and follows; sinking bursts confetti', async () => {
-    const target = 0;
+    const legacy0 = reference.arenas()['Switchback Garden'].course;
     const view = sharedView;
     let now = await ora('moving-start');
-    view.setCourse(definitions[target], 0);
+    view.setCourse(legacy0, 0);
     await stepBoth(view, now += 16.7, { label: 'before shot' });
     // Roll in hole view: the short putt keeps the hole camera inside its distance clamps.
     assert.equal(view.rig.cycleView().view, 'hole');
@@ -347,13 +349,14 @@ let TUNING;
   });
 
   await scenario('frames: putt-to-putt transition arcs the ball and hands back to the camera', async () => {
+    const legacy0 = reference.arenas()['Switchback Garden'].course;
     const view = sharedView;
     let now = await ora('transition-start');
-    view.setCourse(definitions[0], 0);
+    view.setCourse(legacy0, 0);
     for (let i = 0; i < 10; i++) await stepBoth(view, now += 16.7, { label: 'putt 1' });
     const clock = await ora('transition-begin');
-    view.setCourse(definitions[0], 1);
-    view.startPuttTransition({ previousHole: definitions[0].putts[0].hole, nextTee: definitions[0].putts[1].tee, now: clock });
+    view.setCourse(legacy0, 1);
+    view.startPuttTransition({ previousHole: legacy0.putts[0].hole, nextTee: legacy0.putts[1].tee, now: clock });
     assert.equal(view.rig.transitioning, true);
     let frames = 0;
     while (await ora('transitioning')) { await stepBoth(view, now += 16.7, { label: 'transition' }); frames++; assert.ok(frames < 200, 'transition ends'); }

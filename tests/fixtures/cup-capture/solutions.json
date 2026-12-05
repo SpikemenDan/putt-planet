@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-03T17:45:20.045Z",
+  "generatedAt": "2026-12-05T04:12:21.903Z",
   "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
   "configuration": {
     "version": 1,
@@ -33,33 +33,39 @@
           "deg": 31,
           "power": 0.8
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          240,
-          80,
-          -31
+          280.63727223981965,
+          112.21434956614542,
+          0
         ]
       },
-      "hits": 10,
+      "hits": 2,
       "best": {
-        "deg": 30.5,
-        "power": 0.8
+        "deg": 37,
+        "power": 1
       },
       "nominal": {
-        "deg": 30.5,
-        "power": 0.8
+        "deg": 37,
+        "power": 1
       },
-      "elapsedMs": 877.3166,
+      "elapsedMs": 1603.9634,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-1",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 37.75,
+          "power": 1
+        }
+      ]
     },
     {
       "map": 0,
@@ -70,33 +76,39 @@
           "deg": 25,
           "power": 0.65
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          480,
-          80,
-          -31
+          516.8606984798976,
+          224.28517698939024,
+          0
         ]
       },
-      "hits": 6,
+      "hits": 2,
       "best": {
-        "deg": 25,
-        "power": 0.65
+        "deg": 0,
+        "power": 0.5
       },
       "nominal": {
-        "deg": 25,
-        "power": 0.65
+        "deg": 0,
+        "power": 0.5
       },
-      "elapsedMs": 654.2961,
+      "elapsedMs": 19.999199999999973,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-2",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 359.75,
+          "power": 0.5
+        }
+      ]
     },
     {
       "map": 0,
@@ -107,33 +119,40 @@
           "deg": 14,
           "power": 1
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          720,
-          146,
-          -31
+          770,
+          165,
+          0
         ]
       },
-      "hits": 3,
-      "best": {
-        "deg": 13,
-        "power": 1
-      },
+      "hits": 17,
+      "best": null,
       "nominal": {
-        "deg": 13,
-        "power": 1
+        "deg": 23.5,
+        "power": 0.5
       },
-      "elapsedMs": 341.7424000000001,
+      "elapsedMs": 14139.2616,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-3",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 216,
+          "power": 0.6
+        },
+        {
+          "deg": 295,
+          "power": 0.65
+        }
+      ]
     },
     {
       "map": 0,
@@ -146,31 +165,35 @@
         },
         "mode": "play",
         "position": [
-          263.16866087999404,
-          370.7751560708484,
+          63.10349397065421,
+          528.5297438341069,
           0
         ]
       },
-      "hits": 7,
-      "best": {
-        "deg": 13,
-        "power": 0.9
-      },
-      "nominal": {
-        "deg": 13,
-        "power": 0.9
-      },
-      "elapsedMs": 428.72159999999985,
+      "hits": 0,
+      "best": null,
+      "nominal": null,
+      "elapsedMs": 48700.7867,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-4",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 42,
+          "power": 0.9
+        },
+        {
+          "deg": 291,
+          "power": 0.45
+        }
+      ]
     },
     {
       "map": 0,
@@ -181,33 +204,40 @@
           "deg": 40.5,
           "power": 0.4
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          480,
-          356,
-          -31
+          466.4921845570384,
+          402.0380452071534,
+          0
         ]
       },
-      "hits": 4,
-      "best": {
-        "deg": 38.5,
-        "power": 0.4
-      },
+      "hits": 2,
+      "best": null,
       "nominal": {
-        "deg": 38.5,
-        "power": 0.4
+        "deg": 142.5,
+        "power": 0.9
       },
-      "elapsedMs": 207.2786000000001,
+      "elapsedMs": 35928.1317,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-5",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 141,
+          "power": 1
+        },
+        {
+          "deg": 23,
+          "power": 0.35
+        }
+      ]
     },
     {
       "map": 0,
@@ -218,33 +248,37 @@
           "deg": 13,
           "power": 0.7
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          720,
-          420,
-          -31
+          935,
+          395,
+          0
         ]
       },
-      "hits": 8,
-      "best": {
-        "deg": 13,
-        "power": 0.7
-      },
-      "nominal": {
-        "deg": 13,
-        "power": 0.7
-      },
-      "elapsedMs": 340.43499999999995,
+      "hits": 0,
+      "best": null,
+      "nominal": null,
+      "elapsedMs": 33545.2531,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-6",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
         "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
-      }
+      },
+      "route": [
+        {
+          "deg": 234,
+          "power": 0.8
+        },
+        {
+          "deg": 278,
+          "power": 0.4
+        }
+      ]
     },
     {
       "map": 8,
@@ -271,7 +305,7 @@
         "deg": 22.5,
         "power": 1
       },
-      "elapsedMs": 726.4764,
+      "elapsedMs": 848.0303000000131,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -308,7 +342,7 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 484.1217999999999,
+      "elapsedMs": 515.1620000000112,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -345,7 +379,7 @@
         "deg": 0,
         "power": 0.35
       },
-      "elapsedMs": 6.019400000000132,
+      "elapsedMs": 8.076100000005681,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -382,7 +416,7 @@
         "deg": 39.5,
         "power": 0.95
       },
-      "elapsedMs": 1228.2178999999996,
+      "elapsedMs": 1311.9567000000097,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -419,7 +453,7 @@
         "deg": 14,
         "power": 0.9
       },
-      "elapsedMs": 436.95920000000024,
+      "elapsedMs": 525.8054999999877,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -456,7 +490,7 @@
         "deg": 25.5,
         "power": 0.6
       },
-      "elapsedMs": 920.6097,
+      "elapsedMs": 877.3934999999765,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -493,7 +527,7 @@
         "deg": 19,
         "power": 0.65
       },
-      "elapsedMs": 2505.7051,
+      "elapsedMs": 2727.267499999987,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -530,7 +564,7 @@
         "deg": 15,
         "power": 0.75
       },
-      "elapsedMs": 1486.6026000000002,
+      "elapsedMs": 1647.026899999997,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -567,7 +601,7 @@
         "deg": 8,
         "power": 1
       },
-      "elapsedMs": 809.9843000000001,
+      "elapsedMs": 926.6141000000061,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -604,7 +638,7 @@
         "deg": 30.5,
         "power": 0.95
       },
-      "elapsedMs": 3404.1239000000005,
+      "elapsedMs": 3725.0230999999912,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -641,7 +675,7 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 1118.1610999999975,
+      "elapsedMs": 1296.565499999997,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -678,7 +712,7 @@
         "deg": 33.5,
         "power": 0.75
       },
-      "elapsedMs": 3535.262200000001,
+      "elapsedMs": 3981.6275000000023,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -715,7 +749,7 @@
         "deg": 15.5,
         "power": 0.75
       },
-      "elapsedMs": 1368.7729,
+      "elapsedMs": 1430.8129999999946,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -752,7 +786,7 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 22.668100000002596,
+      "elapsedMs": 36.561900000000605,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -789,7 +823,7 @@
         "deg": 20,
         "power": 1
       },
-      "elapsedMs": 1358.4364000000023,
+      "elapsedMs": 1538.669600000023,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -826,7 +860,7 @@
         "deg": 30,
         "power": 1
       },
-      "elapsedMs": 1621.4068000000007,
+      "elapsedMs": 1883.7233000000124,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -863,7 +897,7 @@
         "deg": 17,
         "power": 1
       },
-      "elapsedMs": 1428.0976999999984,
+      "elapsedMs": 1494.7448999999906,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -900,7 +934,7 @@
         "deg": 6,
         "power": 0.85
       },
-      "elapsedMs": 492.55009999999675,
+      "elapsedMs": 621.5589000000036,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -937,7 +971,7 @@
         "deg": 32.5,
         "power": 0.75
       },
-      "elapsedMs": 2545.8777999999984,
+      "elapsedMs": 2882.364600000001,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -974,7 +1008,7 @@
         "deg": 10.5,
         "power": 0.9
       },
-      "elapsedMs": 1337.3558000000012,
+      "elapsedMs": 1825.1484000000055,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1011,7 +1045,7 @@
         "deg": 64,
         "power": 0.7
       },
-      "elapsedMs": 5359.506099999999,
+      "elapsedMs": 6627.380199999985,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1048,7 +1082,7 @@
         "deg": 31.5,
         "power": 0.7
       },
-      "elapsedMs": 2219.5051999999996,
+      "elapsedMs": 2675.8306000000157,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1085,7 +1119,7 @@
         "deg": 57.5,
         "power": 1
       },
-      "elapsedMs": 5463.972399999999,
+      "elapsedMs": 6087.961699999985,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1119,7 +1153,7 @@
         "deg": 0,
         "power": 0.75
       },
-      "elapsedMs": 36953.81570000001,
+      "elapsedMs": 42068.98740000001,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1153,7 +1187,7 @@
         "deg": 15,
         "power": 0.9
       },
-      "elapsedMs": 42678.3128,
+      "elapsedMs": 49134.46559999997,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1190,7 +1224,7 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 19.36569999999483,
+      "elapsedMs": 21.137099999992643,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1224,7 +1258,7 @@
         "deg": 13.5,
         "power": 0.8
       },
-      "elapsedMs": 36842.158599999995,
+      "elapsedMs": 44753.65770000004,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1261,7 +1295,7 @@
         "deg": 50.5,
         "power": 0.75
       },
-      "elapsedMs": 3136.953599999979,
+      "elapsedMs": 3694.3514999999898,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1298,7 +1332,7 @@
         "deg": 21,
         "power": 0.75
       },
-      "elapsedMs": 3117.5473999999813,
+      "elapsedMs": 3708.6631999999518,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1335,7 +1369,7 @@
         "deg": 7,
         "power": 0.8
       },
-      "elapsedMs": 763.972299999994,
+      "elapsedMs": 762.2755999999936,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",

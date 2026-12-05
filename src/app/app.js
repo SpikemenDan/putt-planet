@@ -51,7 +51,7 @@ export const DEV_TUNING_PARTY_REFUSAL = 'Development TUNING overrides are on (?t
  * @param {(options: object) => object} [options.createTransport] Online transport seam (tests use the in-memory hub)
  * @param {{active: boolean, gravity: number}|null} [options.worldPreview] Development only (src/devtools/world-preview.js): world gravity used in solo rooms; parties always use Gaia's shipped gravity
  */
-export function createApp({ devTuningActive = false, worldPreview = null, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter(), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
+export function createApp({ devTuningActive = false, worldPreview = null, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter({ display }), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
   const clock = { now: () => win.performance.now(), setTimeout: (f, d) => win.setTimeout(f, d), clearTimeout: id => win.clearTimeout(id) };
   const data = createCourseData();
   const courses = createCourseInfo(data);

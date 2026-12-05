@@ -116,6 +116,14 @@ export const DISPLAY_UNITS = Object.freeze({
   'environment.lunaDust': 'multiplier',
   'environment.lunaDustDensity': 'multiplier of the base count',
   'environment.lunaSolar': 'multiplier',
+  'audio.master': 'gain (0..1)',
+  'audio.menu': 'loudness multiplier',
+  'audio.turn': 'loudness multiplier',
+  'audio.stroke': 'loudness multiplier',
+  'audio.cup': 'loudness multiplier',
+  'audio.celebration': 'loudness multiplier',
+  'audio.powerup': 'loudness multiplier',
+  'audio.hazard': 'loudness multiplier',
 });
 
 /** How a change takes effect. */

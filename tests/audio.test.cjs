@@ -183,8 +183,8 @@ class Gestures {
     const f = make(); await f.adapter.unlock();
     const simulation = new SimulationEngine(toSimulationCourses(createCourseDocument())[0]);
     simulation.addPlayer('local', 'Player');
-    // S2's separately measured cup-capture solution; legacy 31° now lips out.
-    const shot = simulation.launch('local', 32 * Math.PI / 180, .8);
+    // The recorded S2 cup-capture solution for course 0, hole 1 (tests/fixtures/cup-capture/solutions.json).
+    const shot = simulation.launch('local', 37.75 * Math.PI / 180, 1);
     assert.equal(f.adapter.handleEvent(shot), true);
     let heardSink = false;
     for (let i = 0; i < 1000 && !heardSink; i++) for (const event of simulation.step().events) {
@@ -239,6 +239,60 @@ class Gestures {
     assert.equal(partial.nodes[0].disconnected, true);
     let disposed = false; const disposing = failed.dispose().then(() => { disposed = true; });
     await Promise.resolve(); assert.equal(disposed, false); resolveClose(); assert.equal(await first, false); await disposing; assert.equal(disposed, true);
+  });
+  await run('DISPLAY audio levels keep the shipped balance by default and scale each family of cues live', async () => {
+    const { AUDIO_GROUPS } = await import('../src/audio/index.js');
+    const { DISPLAY } = await import('../src/shared/display.js');
+    const { createRecipes } = await import('../src/audio/recipes.js');
+    // Every cue belongs to exactly one tunable family, so no sound escapes the levels.
+    const cues = Object.keys(createRecipes({ tone() {}, puff() {}, random: () => 0 }));
+    assert.deepEqual(cues.filter(name => !AUDIO_GROUPS[name]), []);
+    assert.deepEqual(Object.keys(AUDIO_GROUPS).filter(name => !cues.includes(name)), []);
+    assert.deepEqual([...new Set(Object.values(AUDIO_GROUPS))].sort(), Object.keys(DISPLAY.audio).filter(k => k !== 'master').sort());
+    const voiceGain = (c, master) => c.nodes.filter(n => n.kind === 'gain' && n.connections[0] === master).at(-1).gain.value;
+    // Shipped defaults: master 0.7 and every family at 1, the sound before the levels existed.
+    const shipped = make(); await shipped.adapter.unlock();
+    const shippedMaster = shipped.c.nodes[0];
+    assert.equal(shippedMaster.gain.value, .7);
+    assert.equal(shipped.adapter.handleEvent({ type: 'ui', kind: 'click' }), true); assert.equal(voiceGain(shipped.c, shippedMaster), .8);
+    // A live display object, as the development tuner mutates it.
+    const display = structuredClone(DISPLAY);
+    const tuned = make({ display }); await tuned.adapter.unlock();
+    const master = tuned.c.nodes[0];
+    display.audio.menu = .5; display.audio.cup = 1.5; display.audio.master = .4;
+    assert.equal(tuned.adapter.handleEvent({ type: 'ui', kind: 'click' }), true);
+    assert.equal(voiceGain(tuned.c, master), .4, 'menu click 0.8 at menu level 0.5');
+    assert.equal(master.gain.value, .4, 'master follows the live level on the next sound');
+    assert.equal(tuned.adapter.play('sink', null, 1), true); assert.equal(voiceGain(tuned.c, master), 1.5, 'cups at level 1.5');
+    assert.equal(tuned.adapter.play('pu_ghost', null, .7), true); assert.equal(voiceGain(tuned.c, master), .7, 'power-ups untouched');
+    display.audio.hazard = 0;
+    assert.equal(tuned.adapter.play('splash', null, 1), true); assert.equal(voiceGain(tuned.c, master), 0, 'a family at 0 is silent');
+    // The player volume still multiplies the master, and mute still wins.
+    tuned.adapter.setVolume(.5); assert.equal(master.gain.value, .2);
+    tuned.adapter.setMuted(true); assert.equal(master.gain.value, 0);
+  });
+  await run('the development sound board offers every cue under its own family at its in-game volume', async () => {
+    const { JSDOM } = require('jsdom');
+    const { mountAudioBoard, boardGaps } = await import('../src/devtools/audio-board.js');
+    assert.deepEqual(boardGaps(), [], 'every cue has a button under the family whose level scales it');
+    const dom = new JSDOM('<!doctype html><html><head></head><body></body></html>');
+    const doc = dom.window.document, played = [], pending = [];
+    const app = { audio: { unlock: async () => true, play: (...args) => { played.push(args); return true; } } };
+    const unmount = mountAudioBoard(doc, app, { setTimeout: fn => { pending.push(fn); return 0; } });
+    const drawer = doc.querySelector('[data-ui=audio-board] .drawer');
+    assert.equal(drawer.hidden, true);
+    doc.querySelector('[data-ui=audio-board] .tab').click(); assert.equal(drawer.hidden, false);
+    doc.querySelector('[data-family=menu] [data-cue=menu_click]').click(); await new Promise(r => setImmediate(r));
+    assert.deepEqual(played.at(-1), ['menu_click', null, .8], 'the same volume handleEvent uses for a menu click');
+    // Play all queues the family in order without playing anything early.
+    const cups = [...doc.querySelectorAll('[data-family=cup] [data-cue]')].map(b => b.dataset.cue);
+    doc.querySelectorAll('[data-ui=audio-board] .all')[3].click();
+    assert.equal(pending.length, cups.length);
+    for (const fn of pending) fn(); await new Promise(r => setImmediate(r));
+    assert.deepEqual(played.slice(-cups.length).map(p => p[0]), cups);
+    // The board never uses the tuning panel's range inputs, so the panel's one-slider-per-setting count is unaffected.
+    assert.equal(doc.querySelectorAll('input').length, 0);
+    unmount(); assert.equal(doc.querySelector('[data-ui=audio-board]'), null); dom.window.close();
   });
   console.log(`Audio: ${passed} scenarios passed (instrumented nodes; no listening claim).`);
 })().catch(error => { console.error(error); process.exitCode = 1; });
