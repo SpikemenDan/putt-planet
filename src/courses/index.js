@@ -13,6 +13,7 @@ export * from './island-chambers.js';
 export * from './ramps-drops.js';
 export * from './ramp-drop-chambers.js';
 export * from './tubes.js';
+export * from './rides.js';
 export * from './tube-chambers.js';
 export * from './water.js';
 export * from './water-chambers.js';

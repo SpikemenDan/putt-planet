@@ -54,6 +54,9 @@ export const TUNING_UNITS = Object.freeze([
   [/^aim\.canvasPullFraction$/, 'fraction of canvas width'],
   [/^aim\.dragRadiansPerPx$/, 'radians per CSS px'],
   [/^aim\.(?:guideMinCharge|shotMinCharge)$/, 'fraction of full power'],
+  [/^rides\.(?:friction|restitution)$/, 'coefficient'],
+  [/^rides\.rollingDrag$/, 'units/s²'],
+  [/^rides\.(?:linearDamping|angularDamping)$/, '1/s'],
   [/^scoring\.missedHolePenalty$/, 'strokes'],
 ]);
 
