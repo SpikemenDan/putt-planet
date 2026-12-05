@@ -20,6 +20,8 @@ const STYLE = `
 [data-ui=powerup-catalog] .pill{margin:0;padding:4px 8px;border:2px solid #14102a;background:#fff;box-shadow:2px 2px 0 #14102a;font:900 10px "Arial Black",system-ui,sans-serif;text-transform:uppercase;cursor:pointer}
 [data-ui=powerup-catalog] .pill:hover,[data-ui=powerup-catalog] .pill[aria-pressed=true]{background:#ffd23f}
 [data-ui=powerup-catalog] .status{min-height:32px;margin:8px 0 0;line-height:1.3}
+[data-ui=powerup-catalog].hosted{position:static;transform:none;z-index:auto;display:block}
+[data-ui=powerup-catalog].hosted .drawer{width:auto;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none;background:none}
 `;
 
 const BANNER_SAMPLES = [
@@ -31,10 +33,12 @@ const BANNER_SAMPLES = [
 
 const GROUPS =[['self-utility', 'Self'], ['aim-sabotage', 'Sabotage'], ['ball-aura', 'Auras'], ['deployable', 'Course'], ['global-hazard', 'Weather']];
 
-export function mountPowerupCatalog(doc, app, catalog = POWERUP_CATALOG) {
+/** `host` (src/devtools/dev-menu.js) shows the drawer inside the dev menu's Power-ups tab instead of the left-edge tab. */
+export function mountPowerupCatalog(doc, app, catalog = POWERUP_CATALOG, { host = null } = {}) {
   const style = doc.createElement('style'); style.textContent = STYLE;
   const box = doc.createElement('div'); box.dataset.ui = 'powerup-catalog';
-  const drawer = doc.createElement('div'); drawer.className = 'drawer'; drawer.hidden = true;
+  const drawer = doc.createElement('div'); drawer.className = 'drawer'; drawer.hidden = !host;
+  if (host) box.classList.add('hosted');
   const status = doc.createElement('p'); status.className = 'status'; status.setAttribute('role', 'status'); status.textContent = 'Click a power-up to add it to your inventory.';
   for (const [group, title] of GROUPS) {
     const entries = catalog.filter(e => e.group === group);
@@ -61,7 +65,7 @@ export function mountPowerupCatalog(doc, app, catalog = POWERUP_CATALOG) {
   drawer.append(bannerHeading, sampleRow, status);
   const tab = doc.createElement('button'); tab.type = 'button'; tab.className = 'tab'; tab.textContent = 'POWER-UPS'; tab.setAttribute('aria-expanded', 'false');
   tab.addEventListener('click', () => { drawer.hidden = !drawer.hidden; tab.setAttribute('aria-expanded', String(!drawer.hidden)); });
-  box.append(drawer, tab);
-  doc.head.append(style); doc.body.append(box);
+  if (host) box.append(drawer); else box.append(drawer, tab);
+  doc.head.append(style); (host ?? doc.body).append(box);
   return () => { box.remove(); style.remove(); };
 }

@@ -106,6 +106,7 @@ const STYLE = `
 .pp-world textarea{width:100%;height:70px;margin-top:6px;font:11px/1.3 ui-monospace,monospace}
 .pp-world .status{min-height:1.4em;margin-top:4px;color:#a00}
 .pp-world .status.ok{color:#176b2c}
+.pp-world.hosted{position:static;z-index:auto;width:auto;padding:0;border:0;box-shadow:none;background:none}
 .pp-world button:focus-visible,.pp-world input:focus-visible{outline:2px solid #2d5bd8;outline-offset:1px}
 `;
 
@@ -113,13 +114,13 @@ const STYLE = `
 const airtime = (gravity, tuning) => (2 * tuning.powerups.chipLaunch) / gravity;
 
 /**
- * Mounts the preview box. `app` (src/app/app.js) supplies `restartPutt()`; without it the change applies from the next putt.
+ * Mounts the preview box (inside `host`, the dev menu's World tab, when given). `app` (src/app/app.js) supplies `restartPutt()`; without it the change applies from the next putt.
  * Returns a dispose function.
  */
-export function mountWorldPreview(doc, preview, app = null, { tuning = TUNING } = {}) {
+export function mountWorldPreview(doc, preview, app = null, { tuning = TUNING, host = null } = {}) {
   const el = (tag, props = {}, ...children) => { const node = Object.assign(doc.createElement(tag), props); node.append(...children); return node; };
   const style = el('style', { textContent: STYLE });
-  const box = el('section', { className: 'pp-world', ariaLabel: 'World gravity preview (development only)' });
+  const box = el('section', { className: host ? 'pp-world hosted' : 'pp-world', ariaLabel: 'World gravity preview (development only)' });
   box.dataset.ui = 'world-preview';
   const badge = el('span', { className: 'badge', textContent: 'Preview' });
   const buttons = new Map(preview.worlds.map(w => [w.id, el('button', { type: 'button', textContent: w.name })]));
@@ -162,6 +163,6 @@ export function mountWorldPreview(doc, preview, app = null, { tuning = TUNING } 
   const unsubscribe = preview.subscribe(render);
   render();
   doc.head.append(style);
-  doc.body.append(box);
+  (host ?? doc.body).append(box);
   return () => { unsubscribe(); box.remove(); style.remove(); };
 }

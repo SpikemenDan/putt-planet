@@ -46,6 +46,8 @@ const STYLE = `
 .pp-tune-group{margin:6px 0 0;padding:4px 0 0 8px;border-top:1px dashed #e3e3ea}
 .pp-tune-group.changed>summary::after{content:' \\2022';color:#ff8a1f}
 .pp-tune-pending{margin:0 0 6px}
+.pp-tune.hosted{position:static;z-index:auto}
+.pp-tune.hosted .pp-tune-body{position:static;width:auto;max-height:none;overflow:visible;padding:0;border:0;box-shadow:none;background:none}
 `;
 
 const stepFor = (min, max) => { const span = max - min; return span <= 5 ? 0.01 : span <= 100 ? 0.1 : 1; };
@@ -54,15 +56,19 @@ const shortName = file => file.replace(/^\//, '').split('/').slice(-2).join('/')
 const read = (obj, path) => path.split('.').reduce((o, k) => o?.[k], obj);
 const groupOf = path => (path.includes('.') ? path.split('.')[0] : 'general'); // top-level fields (gravity, shotPower, ...) share one group
 
-/** @returns {{element: HTMLElement, dispose: () => void}} */
-export function mountTuningPanel(doc, tuner, { sources = null, tuning = null, gameplay = null } = {}) {
+/**
+ * `host` (src/devtools/dev-menu.js) mounts the panel inside the dev menu's Tuning tab instead of floating bottom right: the body is
+ * always shown there, and the TEMP badges go to `badgeHost` (the menu's launcher) so they stay visible with the menu closed.
+ * @returns {{element: HTMLElement, dispose: () => void}}
+ */
+export function mountTuningPanel(doc, tuner, { sources = null, tuning = null, gameplay = null, host = null, badgeHost = null } = {}) {
   const el = (tag, props = {}, ...kids) => { const n = doc.createElement(tag); Object.assign(n, props); n.append(...kids); return n; };
   const style = el('style', { textContent: STYLE });
-  const root = el('div', { className: 'pp-tune' });
+  const root = el('div', { className: host ? 'pp-tune hosted' : 'pp-tune' });
   const badge = el('span', { className: 'pp-tune-badge', textContent: 'TEMP OVERRIDES', hidden: true });
   const physicsBadge = el('span', { className: 'pp-tune-badge', textContent: 'TEMP PHYSICS · SOLO ONLY', hidden: !gameplay?.active });
   const toggle = el('button', { className: 'pp-tune-toggle', type: 'button' }, el('span', { textContent: gameplay ? 'Tuning' : 'Display tuning' }), badge, physicsBadge);
-  const body = el('div', { className: 'pp-tune-body', hidden: true });
+  const body = el('div', { className: 'pp-tune-body', hidden: !host });
   const note = el('p', { className: 'pp-tune-note' });
   const diffList = el('ul');
   const diff = el('div', { className: 'pp-tune-diff' }, el('h4', { textContent: 'Differences from shipped defaults' }), diffList);
@@ -128,7 +134,7 @@ export function mountTuningPanel(doc, tuner, { sources = null, tuning = null, ga
       el('p', { className: 'pp-tune-note', textContent: `Not editable here. ${RESTART.reload}. Change them in src/shared/tuning.js, then re-run the affected checks (docs/TUNING.md).` }), ...items);
     body.append(tuningSection);
   }
-  root.append(body, toggle);
+  if (host) { root.append(body); badgeHost?.append(badge, physicsBadge); } else root.append(body, toggle);
 
   function refresh() {
     for (const [path, { input, value, row }] of rows) {
@@ -153,8 +159,8 @@ export function mountTuningPanel(doc, tuner, { sources = null, tuning = null, ga
   refresh();
   refreshGameplay();
   doc.head.append(style);
-  doc.body.append(root);
-  return { element: root, dispose() { stop(); stopGameplay(); root.remove(); style.remove(); } };
+  (host ?? doc.body).append(root);
+  return { element: root, dispose() { stop(); stopGameplay(); root.remove(); badge.remove(); physicsBadge.remove(); style.remove(); } };
 }
 
 /** DX2: the editable gameplay (TUNING) section. Edits are staged; "Apply and reload" restarts the game with them. */
