@@ -331,7 +331,7 @@ export function createGameRenderer({ THREE, canvas, createCanvas, random = Math.
       build.powerBlocks.forEach((block, k) => {
         block.mesh.visible = !(local?.collected?.[k]);
         block.mesh.rotation.y = t * 1.5 + k;
-        block.mesh.position.y = surfaceHeight(course, ...block.at) + 18 + Math.sin(t * 3 + k) * 3;
+        block.mesh.position.y = surfaceHeight(course, ...block.at) + block.hover + Math.sin(t * 3 + k) * 3;
       });
       for (const f of build.fans) {
         f.blades.rotation.z += dt * 14;

@@ -52,6 +52,21 @@ function box(THREE, w, h, d, material, position, shadows) {
 }
 
 /**
+ * Wall rail (owner, 2026-12-05: "the boxes look ugly"): the same footprint and height as the collision box, drawn with rounded
+ * corners so rims read as soft rails and short walls as round posts. Centred on its origin like BoxGeometry.
+ */
+function railGeometry(THREE, w, h, d, radius = 4) {
+  const r = Math.max(0.5, Math.min(radius, w / 2 - 0.01, d / 2 - 0.01)), x = -w / 2, y = -d / 2, shape = new THREE.Shape();
+  shape.moveTo(x + r, y); shape.lineTo(x + w - r, y); shape.quadraticCurveTo(x + w, y, x + w, y + r);
+  shape.lineTo(x + w, y + d - r); shape.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
+  shape.lineTo(x + r, y + d); shape.quadraticCurveTo(x, y + d, x, y + d - r);
+  shape.lineTo(x, y + r); shape.quadraticCurveTo(x, y, x + r, y);
+  const geometry = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 4 });
+  geometry.rotateX(-Math.PI / 2); geometry.translate(0, -h / 2, 0);
+  return geometry;
+}
+
+/**
  * World-space cup cutout on standard and toon materials (legacy cutCup); returns the replaced
  * material. A toon material's cel-shading patch runs first and the cutout chains onto it.
  */
@@ -105,6 +120,8 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
   const inked = [];
   const ink = (mesh, options) => { if (toon) inked.push([mesh, options || {}]); return mesh; };
 
+  // Wall cap: the map's wall colour lifted toward white.
+  const wallCapColor = new THREE.Color(palette.surfaces?.wall ?? 0xb0563d).lerp(new THREE.Color(0xffffff), 0.45).getHex();
   const g = new THREE.Group();
   g.position.set(...transform.ground(0, 0, 0));
 
@@ -118,10 +135,25 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
   for (const s of hl.ice) g.add(ink(box(THREE, s[2], 1.5, s[3], surface('ice', T.ice, s[2] / 80, s[3] / 80, { roughness: 0.08, metalness: 0.25 }), at(s[0] + s[2] / 2, s[1] + s[3] / 2, 0.8))));
   for (const s of hl.slime) g.add(ink(box(THREE, s[2], 1.5, s[3], surface('slime', T.slime, s[2] / 80, s[3] / 80, { roughness: 0.35 }), at(s[0] + s[2] / 2, s[1] + s[3] / 2, 0.8))));
   for (const r of hl.w) {
-    const wall = box(THREE, r[2], WALL_HEIGHT, r[3], surface('wall', T.brick, Math.max(r[2], r[3]) / 90, 1, { transparent: true }), at(r[0] + r[2] / 2, r[1] + r[3] / 2, WALL_HEIGHT / 2), true);
+    if (!toon) { // the legacy style keeps its recorded box walls
+      const wall = box(THREE, r[2], WALL_HEIGHT, r[3], surface('wall', T.brick, Math.max(r[2], r[3]) / 90, 1, { transparent: true }), at(r[0] + r[2] / 2, r[1] + r[3] / 2, WALL_HEIGHT / 2), true);
+      wall.userData.fade = true;
+      wall.userData.wall = true;
+      g.add(ink(wall));
+      continue;
+    }
+    const capHeight = Math.min(4, WALL_HEIGHT / 4), bodyHeight = WALL_HEIGHT - capHeight;
+    const wall = new THREE.Mesh(railGeometry(THREE, r[2], bodyHeight, r[3]), surface('wall', T.brick, Math.max(r[2], r[3]) / 90, 1, { transparent: true }));
+    wall.position.set(...at(r[0] + r[2] / 2, r[1] + r[3] / 2, bodyHeight / 2)); wall.castShadow = wall.receiveShadow = true;
     wall.userData.fade = true;
     wall.userData.wall = true;
     g.add(ink(wall));
+    // A lighter cap along the top, so a rail reads as a trimmed edge instead of a solid block.
+    const cap = new THREE.Mesh(railGeometry(THREE, r[2] + 1, capHeight, r[3] + 1), solid('wallCap', { color: wallCapColor, roughness: 0.5, transparent: true }));
+    cap.position.set(...at(r[0] + r[2] / 2, r[1] + r[3] / 2, bodyHeight + capHeight / 2)); cap.castShadow = true;
+    cap.userData.fade = true;
+    cap.userData.wallCap = true;
+    g.add(ink(cap));
   }
   for (const p of hl.pl) {
     const platform = box(THREE, p[2], p[4] + 10, p[3], surface('platform', T.plat, p[2] / 90, p[3] / 90, { roughness: 0.4, transparent: true }), at(p[0] + p[2] / 2, p[1] + p[3] / 2, p[4] / 2 - 5), true);
@@ -442,9 +474,12 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
   });
 
   const powerBlocks = hl.q.map(q => {
-    const block = box(THREE, 24, 24, 24, library.powerBlock(), at(q[0], q[1], surfaceHeight(hl, ...q) + 18), true);
+    // Toon blocks are smaller and float lower (owner, 2026-12-05: blocks looked oversized); the legacy style keeps its 24 cube at 18. Visual only.
+    const size = toon ? 16 : 24, hover = toon ? 14 : 18;
+    const block = box(THREE, size, size, size, library.powerBlock(), at(q[0], q[1], surfaceHeight(hl, ...q) + hover), true);
+    block.userData.powerBlock = true;
     g.add(ink(block));
-    return { mesh: block, at: q };
+    return { mesh: block, at: q, hover };
   });
 
   // Deterministic landscape outside the playable rails. The toon style has none: V1b's sky world replaces it.

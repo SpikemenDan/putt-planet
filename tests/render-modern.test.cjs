@@ -317,13 +317,14 @@ const { JSDOM } = require('jsdom');
   legacy.dispose();
   assert.equal(targetDisposed, 1);
   // Toon builds keep the legacy object layout: the same objects in the same places, minus the
-  // landscape trees and fan particles, plus ink hulls.
+  // landscape trees and fan particles, plus ink hulls. Toon walls are rounded rails with a cap and toon power blocks are smaller
+  // (owner, 2026-12-05), so walls and blocks are compared by where they stand on the course, not by their shape.
   {
     const { buildCourseScene, createMaterialLibrary } = await import('../src/render/index.js');
-    const layout = o => ({ type: o.type, p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray(),
+    const layout = o => o.userData.wall || o.userData.powerBlock ? { at: [o.position.x, o.position.z], wall: !!o.userData.wall } : ({ type: o.type, p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray(),
       g: o.geometry && !o.isSprite ? [o.geometry.type, o.geometry.parameters || null] : null,
       // Fan particles are the one intended difference (V1c): the toon style draws wind streaks instead.
-      c: o.children.filter(c => !c.userData.inkHull && !c.userData.windStreaks && !(c.isPoints && c.material.isPointsMaterial) && !(c.isGroup && c.children.some(t => t.geometry?.type === 'IcosahedronGeometry'))).map(layout) });
+      c: o.children.filter(c => !c.userData.inkHull && !c.userData.wallCap && !c.userData.windStreaks && !(c.isPoints && c.material.isPointsMaterial) && !(c.isGroup && c.children.some(t => t.geometry?.type === 'IcosahedronGeometry'))).map(layout) });
     for (const course of definitions) {
       const [toonLayout, legacyLayout] = ['toon', 'legacy'].map(style => {
         const library = createMaterialLibrary({ THREE, createCanvas: () => canvas, random: () => .5, style });
