@@ -9,6 +9,10 @@ const { expect } = require('@playwright/test');
 const solver = require('../../fixtures/cup-capture/solutions.json');
 
 const best = (map, putt) => solver.results.find(r => r.map === map && r.putt === putt).best;
+const routeFor = (map, putt) => {
+  const entry = solver.results.find(r => r.map === map && r.putt === putt);
+  return entry.route || [entry.best];
+};
 
 /** Fails with the page's console output attached, so CI-only failures explain themselves. */
 async function explained(log, label, fn) {
@@ -151,13 +155,15 @@ async function until(fn, { timeout = 60_000, label = 'condition' } = {}) {
   await expect.poll(fn, { timeout, message: 'waiting for ' + label }).toBeTruthy();
 }
 
-/** Every listed player shoots the recorded robust shot for the current putt once they can. */
+/** Every listed player shoots the recorded robust route for the current putt once they can. */
 async function playPutt(players) {
   const s = await players[0].snapshot();
-  for (const p of players) {
-    await until(async () => (await p.ready()) && (await p.snapshot()).roundNumber === s.roundNumber, { timeout: 60_000, label: `${p.name} ready for putt ${s.puttIndex + 1}` });
-    const shot = best(s.mapIndex, s.puttIndex);
-    await p.shoot(shot.deg, shot.power);
+  const route = routeFor(s.mapIndex, s.puttIndex);
+  for (const shot of route) {
+    for (const p of players) {
+      await until(async () => (await p.ready()) && (await p.snapshot()).roundNumber === s.roundNumber, { timeout: 60_000, label: `${p.name} ready for putt ${s.puttIndex + 1}` });
+      await p.shoot(shot.deg, shot.power);
+    }
   }
   return s;
 }

@@ -183,8 +183,8 @@ class Gestures {
     const f = make(); await f.adapter.unlock();
     const simulation = new SimulationEngine(toSimulationCourses(createCourseDocument())[0]);
     simulation.addPlayer('local', 'Player');
-    // S2's separately measured cup-capture solution; legacy 31° now lips out.
-    const shot = simulation.launch('local', 32 * Math.PI / 180, .8);
+    // The recorded S2 cup-capture solution for course 0, hole 1 (tests/fixtures/cup-capture/solutions.json).
+    const shot = simulation.launch('local', 37.75 * Math.PI / 180, 1);
     assert.equal(f.adapter.handleEvent(shot), true);
     let heardSink = false;
     for (let i = 0; i < 1000 && !heardSink; i++) for (const event of simulation.step().events) {

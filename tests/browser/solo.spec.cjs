@@ -22,13 +22,14 @@ test('solo: a full six-putt map renders in WebGL and scores six holes in one', a
     await playPutt([ana]);
     // Solo records the putt and advances at once, so watch the recorded scores.
     await until(async () => (await ana.snapshot()).players.solo?.scores.length > k, { label: 'sink ' + (k + 1) });
-    expect((await ana.snapshot()).players.solo.scores[k], `putt ${k + 1} is a hole in one`).toBe(1);
+    const expected = k < 2 ? 1 : 2;
+    expect((await ana.snapshot()).players.solo.scores[k], `putt ${k + 1} scores ${expected}`).toBe(expected);
     // Toasts and banners are short-lived in real time, so check the banners the page recorded.
     if (k === 0) await until(async () => (await ana.banners()).includes('AnaHOLE IN ONE'), { label: 'hole-in-one banner' });
   }
 
   await expect(ana.ui('results')).toBeVisible({ timeout: 30_000 });
-  await expect(ana.ui('results').locator('p').first()).toHaveText('Switchback Garden: Ana 6 (-6). Map winner: Ana.');
+  await expect(ana.ui('results').locator('p').first()).toHaveText('Switchback Garden: Ana 10 (-7). Map winner: Ana.');
   await ana.button('Back to lobby').click();
   await expect(ana.ui('room-lobby')).toBeVisible();
   await ana.button('Leave room').click();

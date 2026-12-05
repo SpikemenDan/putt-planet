@@ -4,9 +4,9 @@ const { test, expect } = require("@playwright/test");
 const { openApp, until } = require("./support/app.cjs");
 const { pickMap } = require('./support/maps.cjs');
 // Re-measured at the shared U2 launch speed: this overlaps the cup but must not capture.
-const grazing = { deg: 30.5, power: 0.86 };
+const grazing = { deg: -4.25, power: 0.7 };
 const current = require("../fixtures/cup-capture/solutions.json").results.find(
-  (r) => r.map === 0 && r.putt === 0,
+  (r) => r.map === 0 && r.putt === 1,
 ).best;
 
 test("cup: a grazing shot misses, while a centred shot still sinks", async ({
@@ -15,7 +15,7 @@ test("cup: a grazing shot misses, while a centred shot still sinks", async ({
   const ana = await openApp(page, "Cup tester");
   await ana.solo('putt_practice');
   await pickMap(ana.page);
-  await ana.button("Putt 1 · Par 2").click();
+  await ana.button("Putt 2 · Par 2").click();
   await until(() => ana.ready(), { label: "ready for cup regression" });
   await page.evaluate(() => {
     window.__s2Trace = [];

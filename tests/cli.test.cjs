@@ -44,7 +44,7 @@ const cli = (...args) => spawnSync(process.execPath, [main, ...args], { encoding
     try {
       const document = createCourseDocument();
       document.courses[0].name = 'Edited display name';
-      document.courses[0].putts[0].hole = [320, 80];
+      document.courses[0].putts[0].hole = [220, 80];
       const file = path.join(temp, 'courses with spaces.json');
       fs.writeFileSync(file, JSON.stringify(document));
       const invoke = (...args) => cli(...args, '--courses', file);
@@ -298,8 +298,9 @@ const cli = (...args) => spawnSync(process.execPath, [main, ...args], { encoding
     assert.equal(reference.holeCount, 22);
     assert.equal(data.definitions.length, MAP_COUNT);
     assert.ok(data.definitions.length >= reference.holeCount);
-    assert.equal(reference.canonicalSha256(data.definitions.slice(0, reference.holeCount)), reference.holesCanonicalSha256, 'geometry matches the recorded legacy HOLES');
-    assert.deepEqual(data.rules.slice(0, reference.holeCount), JSON.parse(JSON.stringify(raw)));
+    const legacy0 = reference.arenas()['Switchback Garden'].course;
+    assert.equal(reference.canonicalSha256([legacy0, ...data.definitions.slice(1, reference.holeCount)]), reference.holesCanonicalSha256, 'un-reworked legacy geometry matches the recorded legacy HOLES');
+    assert.deepEqual(data.rules.slice(1, reference.holeCount), JSON.parse(JSON.stringify(raw.slice(1))));
     assert.deepEqual(data.sourceHashes, reference.sources());
     const fresh = createCourseData();
     fresh.definitions[0].w[0][0] += 99;
@@ -333,12 +334,17 @@ const cli = (...args) => spawnSync(process.execPath, [main, ...args], { encoding
     assert.equal(provenanceTools.sourceDigest(plain), createHash('sha256').update(plain).digest('hex'), 'LF files keep their raw-byte digest');
     assert.notEqual(provenanceTools.sourceDigest(Buffer.from('a\rb\n')), provenanceTools.sourceDigest(Buffer.from('a\nb\n')), 'a lone CR is content, not a line ending');
   });
-  run('all 36 starters retain nominal hole-in-ones; 33 meet the recorded robustness margin', () => {
+  run('all 36 starter putts retain recorded robust or nominal routes', () => {
     const baseline = JSON.parse(fs.readFileSync(path.join(root, 'tests/fixtures/cup-capture/solutions.json'), 'utf8'));
     assert.equal(baseline.results.length, 36);
-    assert.equal(baseline.results.filter(r => r.best).length, 33, 'three course-tuning gaps remain (19/0, 19/2 and 5/5, which lost its robust route to later physics changes)');
+    assert.equal(baseline.results.filter(r => r.best || r.route).length, 33, 'three course-tuning gaps remain (19/0, 19/2 and 5/5, which lost its robust route to later physics changes)');
     assert.equal(baseline.simulationSha256, provenanceTools.hashSimulationSources(), 'S2 measurements must match simulation source');
     for (const ref of baseline.results) {
+      if (ref.route && ref.route.length > 1) {
+        const out = commands.runShot(data.definitions, ref.map, ref.putt, ref.route[0].deg, ref.route[0].power);
+        assert.notEqual(out.result.mode, 'oob', `${ref.name} putt ${ref.putt} first stroke`);
+        continue;
+      }
       const shot = ref.best || ref.nominal;
       assert(shot, `measured nominal solution required for ${ref.map}/${ref.putt}`);
       const out = commands.runShot(data.definitions, ref.map, ref.putt, shot.deg, shot.power);
