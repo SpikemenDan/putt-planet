@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-11-30T17:57:14.607Z",
-  "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+  "generatedAt": "2026-12-05T04:12:21.903Z",
+  "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
   "configuration": {
     "version": 1,
     "angleSteps": 720,
@@ -33,30 +33,30 @@
           "deg": 31,
           "power": 0.8
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          240,
-          80,
-          -31
+          280.63727223981965,
+          112.21434956614542,
+          0
         ]
       },
-      "hits": 10,
+      "hits": 2,
       "best": {
-        "deg": 37.75,
+        "deg": 37,
         "power": 1
       },
       "nominal": {
-        "deg": 37.75,
+        "deg": 37,
         "power": 1
       },
-      "elapsedMs": 854.0449000000001,
+      "elapsedMs": 1603.9634,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-1",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -76,30 +76,30 @@
           "deg": 25,
           "power": 0.65
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          480,
-          80,
-          -31
+          516.8606984798976,
+          224.28517698939024,
+          0
         ]
       },
-      "hits": 6,
+      "hits": 2,
       "best": {
-        "deg": 359.75,
+        "deg": 0,
         "power": 0.5
       },
       "nominal": {
-        "deg": 359.75,
+        "deg": 0,
         "power": 0.5
       },
-      "elapsedMs": 681.9895000000001,
+      "elapsedMs": 19.999199999999973,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-2",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -119,24 +119,27 @@
           "deg": 14,
           "power": 1
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          720,
-          146,
-          -31
+          770,
+          165,
+          0
         ]
       },
-      "hits": 3,
+      "hits": 17,
       "best": null,
-      "nominal": null,
-      "elapsedMs": 379.61059999999975,
+      "nominal": {
+        "deg": 23.5,
+        "power": 0.5
+      },
+      "elapsedMs": 14139.2616,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-3",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -162,22 +165,22 @@
         },
         "mode": "play",
         "position": [
-          263.16866087999404,
-          370.7751560708484,
+          63.10349397065421,
+          528.5297438341069,
           0
         ]
       },
-      "hits": 7,
+      "hits": 0,
       "best": null,
       "nominal": null,
-      "elapsedMs": 414.05049999999983,
+      "elapsedMs": 48700.7867,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-4",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -201,24 +204,27 @@
           "deg": 40.5,
           "power": 0.4
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          480,
-          356,
-          -31
+          466.4921845570384,
+          402.0380452071534,
+          0
         ]
       },
-      "hits": 4,
+      "hits": 2,
       "best": null,
-      "nominal": null,
-      "elapsedMs": 296.8711000000003,
+      "nominal": {
+        "deg": 142.5,
+        "power": 0.9
+      },
+      "elapsedMs": 35928.1317,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-5",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -242,24 +248,24 @@
           "deg": 13,
           "power": 0.7
         },
-        "mode": "sunk",
+        "mode": "play",
         "position": [
-          720,
-          420,
-          -31
+          935,
+          395,
+          0
         ]
       },
-      "hits": 8,
+      "hits": 0,
       "best": null,
       "nominal": null,
-      "elapsedMs": 591.0301,
+      "elapsedMs": 33545.2531,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
         "puttId": "switchback-garden-putt-6",
         "gravity": 700,
-        "courseSha256": "9df7fd0ff1e0b4a6d31b159ae2f15b3f31418519f873b211addf69b7ab3416dd",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "courseSha256": "7fbd5b560e7c6adef9172859fc55cfaa7cce723f381b14036a845d10cb42d806",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       },
@@ -299,14 +305,14 @@
         "deg": 22.5,
         "power": 1
       },
-      "elapsedMs": 1355.1419,
+      "elapsedMs": 848.0303000000131,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-1",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -336,14 +342,14 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 894.2444999999998,
+      "elapsedMs": 515.1620000000112,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-2",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -373,14 +379,14 @@
         "deg": 0,
         "power": 0.35
       },
-      "elapsedMs": 8.331500000000233,
+      "elapsedMs": 8.076100000005681,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-3",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -410,14 +416,14 @@
         "deg": 39.5,
         "power": 0.95
       },
-      "elapsedMs": 2157.160100000001,
+      "elapsedMs": 1311.9567000000097,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-4",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -447,14 +453,14 @@
         "deg": 14,
         "power": 0.9
       },
-      "elapsedMs": 790.2120000000014,
+      "elapsedMs": 525.8054999999877,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-5",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -484,14 +490,14 @@
         "deg": 25.5,
         "power": 0.6
       },
-      "elapsedMs": 1401.6221999999998,
+      "elapsedMs": 877.3934999999765,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
         "puttId": "dune-serpent-putt-6",
         "gravity": 700,
         "courseSha256": "2b4858358e2350733bc402a4e5f6f907432ecb6adfbf10e0a3a4ce81b2af40aa",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -521,14 +527,14 @@
         "deg": 19,
         "power": 0.65
       },
-      "elapsedMs": 4094.9434999999994,
+      "elapsedMs": 2727.267499999987,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-1",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -558,14 +564,14 @@
         "deg": 15,
         "power": 0.75
       },
-      "elapsedMs": 2271.314699999999,
+      "elapsedMs": 1647.026899999997,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-2",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -595,14 +601,14 @@
         "deg": 8,
         "power": 1
       },
-      "elapsedMs": 1399.4219999999987,
+      "elapsedMs": 926.6141000000061,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-3",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -632,14 +638,14 @@
         "deg": 30.5,
         "power": 0.95
       },
-      "elapsedMs": 5167.521100000002,
+      "elapsedMs": 3725.0230999999912,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-4",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -669,14 +675,14 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 1703.653000000002,
+      "elapsedMs": 1296.565499999997,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-5",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -706,14 +712,14 @@
         "deg": 33.5,
         "power": 0.75
       },
-      "elapsedMs": 5404.233,
+      "elapsedMs": 3981.6275000000023,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
         "puttId": "frost-hollow-putt-6",
         "gravity": 700,
         "courseSha256": "865fea855b07c54c64eec36119fc7dad2cd4279448421019ba0de14b4d310788",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -743,14 +749,14 @@
         "deg": 15.5,
         "power": 0.75
       },
-      "elapsedMs": 2149.569300000003,
+      "elapsedMs": 1430.8129999999946,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-1",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -780,14 +786,14 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 62.83009999999922,
+      "elapsedMs": 36.561900000000605,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-2",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -817,14 +823,14 @@
         "deg": 20,
         "power": 1
       },
-      "elapsedMs": 2349.629000000001,
+      "elapsedMs": 1538.669600000023,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-3",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -854,14 +860,14 @@
         "deg": 30,
         "power": 1
       },
-      "elapsedMs": 3083.4365000000034,
+      "elapsedMs": 1883.7233000000124,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-4",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -891,14 +897,14 @@
         "deg": 17,
         "power": 1
       },
-      "elapsedMs": 2832.8968999999997,
+      "elapsedMs": 1494.7448999999906,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-5",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -928,14 +934,14 @@
         "deg": 6,
         "power": 0.85
       },
-      "elapsedMs": 941.5729999999967,
+      "elapsedMs": 621.5589000000036,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
         "puttId": "slime-springs-putt-6",
         "gravity": 700,
         "courseSha256": "b946561205331adaf368c81790dac9834ea9acfdc608b14e10551bca4deaf783",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -965,14 +971,14 @@
         "deg": 32.5,
         "power": 0.75
       },
-      "elapsedMs": 4191.8080000000045,
+      "elapsedMs": 2882.364600000001,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-1",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1002,14 +1008,14 @@
         "deg": 10.5,
         "power": 0.9
       },
-      "elapsedMs": 2402.8459000000003,
+      "elapsedMs": 1825.1484000000055,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-2",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1039,14 +1045,14 @@
         "deg": 64,
         "power": 0.7
       },
-      "elapsedMs": 8849.3779,
+      "elapsedMs": 6627.380199999985,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-3",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1076,14 +1082,14 @@
         "deg": 31.5,
         "power": 0.7
       },
-      "elapsedMs": 4445.401100000003,
+      "elapsedMs": 2675.8306000000157,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-4",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1113,14 +1119,14 @@
         "deg": 57.5,
         "power": 1
       },
-      "elapsedMs": 10463.995900000002,
+      "elapsedMs": 6087.961699999985,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-5",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1147,14 +1153,14 @@
         "deg": 0,
         "power": 0.75
       },
-      "elapsedMs": 2222981.5366999996,
+      "elapsedMs": 42068.98740000001,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
         "puttId": "cyclone-ring-putt-6",
         "gravity": 700,
         "courseSha256": "779e038e1a2f01665b507460fcbd7ceaa58d80adfd64174d1e22bc771d4fa57a",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1181,14 +1187,14 @@
         "deg": 15,
         "power": 0.9
       },
-      "elapsedMs": 69392.07569999993,
+      "elapsedMs": 49134.46559999997,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-1",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1218,14 +1224,14 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 23.97979999985546,
+      "elapsedMs": 21.137099999992643,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-2",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1252,14 +1258,14 @@
         "deg": 13.5,
         "power": 0.8
       },
-      "elapsedMs": 48543.95219999971,
+      "elapsedMs": 44753.65770000004,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-3",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1289,14 +1295,14 @@
         "deg": 50.5,
         "power": 0.75
       },
-      "elapsedMs": 4396.574000000022,
+      "elapsedMs": 3694.3514999999898,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-4",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1326,14 +1332,14 @@
         "deg": 21,
         "power": 0.75
       },
-      "elapsedMs": 2961.3930999999866,
+      "elapsedMs": 3708.6631999999518,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-5",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
@@ -1363,14 +1369,14 @@
         "deg": 7,
         "power": 0.8
       },
-      "elapsedMs": 601.7541000000201,
+      "elapsedMs": 762.2755999999936,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
         "puttId": "grand-finale-putt-6",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1586bd3f0065b9d59b3da69745b6bc1c6b0b09dd11397a5bacdeded342bfab95",
         "searchMode": "fast"
       }
