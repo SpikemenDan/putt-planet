@@ -29,7 +29,7 @@ const FRAGMENT = `
   void main() {
     float n = floor(uBands + 0.5), u = vUv.y;
     float phase = vUv.x + uTwist * u - uSpin * uTime + uPhase / n; // whole turns around the funnel, so the seam never shows
-    float b = fract(phase * n), id = floor(phase * n);
+    float b = fract(phase * n), id = mod(floor(phase * n), n); // the same band keeps its number across the seam
     float body = smoothstep(0.0, 0.06, b) * (1.0 - smoothstep(0.62, 0.74, b)); // a broad ribbon: soft edges, a narrow gap between bands
     // Streaks: each band breaks into wisps that race up along it, and fine lines run with the wind across it.
     float wisp = 0.5 + 0.5 * sin(u * (9.0 + 5.0 * hash(id + 3.0)) - uTime * (3.0 + 2.0 * hash(id)) + hash(id + 7.0) * 6.28);

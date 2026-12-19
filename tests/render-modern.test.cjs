@@ -320,9 +320,18 @@ const { JSDOM } = require('jsdom');
   // landscape trees and fan particles, plus ink hulls.
   {
     const { buildCourseScene, createMaterialLibrary } = await import('../src/render/index.js');
-    const layout = o => ({ type: o.type, p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray(),
+    // Tornadoes are an intended difference (2026-12-05): toon draws the ribbon funnel, legacy the glowing cone. Both are reduced to
+    // their ground position and size, so a missing, moved or resized toon tornado still fails.
+    const tornado = o => {
+      const [x, y, z] = o.position.toArray(), shape = o.geometry?.parameters;
+      if (o.name === 'tornado-funnel') { const u = o.children[0].material.uniforms; return { tornado: [x, y, z], height: u.uHeight.value, bottom: u.uBottom.value, top: u.uTop.value }; }
+      if (o.geometry?.type === 'CylinderGeometry' && o.material.isShaderMaterial && shape.openEnded && shape.height === 150 && shape.radiusBottom === 10) return { tornado: [x, y - shape.height / 2, z], height: shape.height, bottom: shape.radiusBottom, top: shape.radiusTop };
+      return null;
+    };
+    let tornadoes = 0;
+    const layout = o => tornado(o) ?? ({ type: o.type, p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray(),
       g: o.geometry && !o.isSprite ? [o.geometry.type, o.geometry.parameters || null] : null,
-      // Fan particles are the one intended difference (V1c): the toon style draws wind streaks instead.
+      // Fan particles are an intended difference (V1c): the toon style draws wind streaks instead.
       c: o.children.filter(c => !c.userData.inkHull && !c.userData.windStreaks && !(c.isPoints && c.material.isPointsMaterial) && !(c.isGroup && c.children.some(t => t.geometry?.type === 'IcosahedronGeometry'))).map(layout) });
     for (const course of definitions) {
       const [toonLayout, legacyLayout] = ['toon', 'legacy'].map(style => {
@@ -333,7 +342,11 @@ const { JSDOM } = require('jsdom');
         return d;
       });
       assert.deepEqual(toonLayout, legacyLayout, `toon layout of ${course.name}`);
+      const drawn = toonLayout.c.filter(c => c.tornado).length;
+      if (!course.putts) assert.equal(drawn, course.tornado.length, `${course.name} draws every tornado`);
+      tornadoes += drawn;
     }
+    assert.ok(tornadoes > 0, 'the layout comparison covers tornadoes');
   }
   {
     // DISPLAY ball.visualScale multiplies the drawn size of local and remote balls and their resting height; the default is 1.
