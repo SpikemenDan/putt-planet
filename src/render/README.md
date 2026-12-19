@@ -33,7 +33,7 @@ All inputs are plain simulation-space snapshots. The renderer never mutates simu
 
 `transform.js` is the only place simulation x/y/z become Three.js positions: world x = sim x + origin x, world y = sim z (+ `BALL_RADIUS` for ball centres), world z = sim y + origin y. It delegates to `src/shared/coords.js`. Course props are placed in course-local space inside a group positioned at the origin, exactly like the legacy `OFF()` group (always `[0, 0]`). Camera code works in world space.
 
-`ride-mesh.js` draws Rapier rides (loops and half-pipes): an inked shell, liner, arrows, rims and end collars, all built from the points in `rideGeometry` (`src/simulation/rides.js`) so the drawn bed matches the surface the ball rides on. Sizes are in `RIDE_LOOK`; changing them never affects physics.
+`ride-mesh.js` draws Rapier rides (loops and half-pipes): an inked shell, liner, arrows, rims and end collars, all built from the points in `rideGeometry` (`src/simulation/rides.js`) so the drawn bed matches the surface the ball rides on. Sizes are in `RIDE_LOOK`; changing them never affects physics. The owner accepted this look on 2026-12-19.
 
 ## Ownership and disposal
 
