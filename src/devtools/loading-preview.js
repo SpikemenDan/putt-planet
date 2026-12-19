@@ -34,10 +34,11 @@ const BODY_FONTS = {
   Orbitron: () => import('@fontsource/orbitron/latin-800.css'),
 };
 
-export function mountLoadingPreview(doc, app) {
+/** `host` (src/devtools/dev-menu.js) places the controls in the dev menu's Loading tab, styled by the menu, instead of top left. */
+export function mountLoadingPreview(doc, app, { host = null } = {}) {
   const box = doc.createElement('div');
   box.dataset.ui = 'loading-preview';
-  box.style.cssText = 'position:fixed;left:12px;top:12px;z-index:2147483000;font:12px system-ui,sans-serif;background:#1b1b1f;color:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:360px';
+  if (!host) box.style.cssText = 'position:fixed;left:12px;top:12px;z-index:2147483000;font:12px system-ui,sans-serif;background:#1b1b1f;color:#fff;border-radius:8px;padding:6px 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;max-width:360px';
   const button = doc.createElement('button');
   button.type = 'button';
   const sync = () => { button.textContent = app.store.getSnapshot().landing.connecting ? 'Hide loading screen' : 'Loading screen preview'; };
@@ -47,11 +48,11 @@ export function mountLoadingPreview(doc, app) {
   box.append(button);
   const picker = (label, fonts, variable) => {
     const wrap = doc.createElement('label');
-    wrap.style.cssText = 'display:flex;gap:4px;align-items:center;white-space:nowrap;color:#fff';
+    if (!host) wrap.style.cssText = 'display:flex;gap:4px;align-items:center;white-space:nowrap;color:#fff';
     wrap.append(label + ':');
     const select = doc.createElement('select');
-    select.style.cssText = 'font:inherit;max-width:120px';
-    for (const name of Object.keys(fonts)) select.append(new Option(name, name));
+    if (!host) select.style.cssText = 'font:inherit;max-width:120px';
+    for (const name of Object.keys(fonts)) select.append(new doc.defaultView.Option(name, name));
     select.addEventListener('change', async () => {
       await fonts[select.value]();
       if (select.value === SHIPPED) { doc.documentElement.style.removeProperty(variable); return; }
@@ -62,6 +63,6 @@ export function mountLoadingPreview(doc, app) {
   };
   picker('Title font', DISPLAY_FONTS, '--pp-display');
   picker('Body font', BODY_FONTS, '--pp-body');
-  doc.body.append(box);
+  (host ?? doc.body).append(box);
   return () => { doc.documentElement.style.removeProperty('--pp-display'); doc.documentElement.style.removeProperty('--pp-body'); box.remove(); };
 }
