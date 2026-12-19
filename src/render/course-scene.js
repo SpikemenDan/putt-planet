@@ -52,15 +52,34 @@ function box(THREE, w, h, d, material, position, shadows) {
 }
 
 /**
- * Wall rail (owner, 2026-12-05: "the boxes look ugly"): the same footprint and height as the collision box, drawn with rounded
- * corners so rims read as soft rails and short walls as round posts. Centred on its origin like BoxGeometry.
+ * Which corners of a wall are free and so drawn rounded: [min x/min y, max x/min y, max x/max y, min x/max y]. A corner that
+ * lies on another wall stays square, so a joint shows no curl; where two walls share the same outer corner both round it.
+ * @param {number[]} rect [x, y, w, h]
+ * @param {number[][]} walls Every wall of the putt, `rect` included
  */
-function railGeometry(THREE, w, h, d, radius = 4) {
-  const r = Math.max(0.5, Math.min(radius, w / 2 - 0.01, d / 2 - 0.01)), x = -w / 2, y = -d / 2, shape = new THREE.Shape();
-  shape.moveTo(x + r, y); shape.lineTo(x + w - r, y); shape.quadraticCurveTo(x + w, y, x + w, y + r);
-  shape.lineTo(x + w, y + d - r); shape.quadraticCurveTo(x + w, y + d, x + w - r, y + d);
-  shape.lineTo(x + r, y + d); shape.quadraticCurveTo(x, y + d, x, y + d - r);
-  shape.lineTo(x, y + r); shape.quadraticCurveTo(x, y, x + r, y);
+export function railCorners(rect, walls) {
+  const corners = r => [[r[0], r[1]], [r[0] + r[2], r[1]], [r[0] + r[2], r[1] + r[3]], [r[0], r[1] + r[3]]], eps = 0.5;
+  return corners(rect).map(([x, y], i) => !walls.some(other => {
+    if (other === rect || x < other[0] - eps || x > other[0] + other[2] + eps || y < other[1] - eps || y > other[1] + other[3] + eps) return false;
+    const [ox, oy] = corners(other)[i];
+    return Math.abs(ox - x) > eps || Math.abs(oy - y) > eps;
+  }));
+}
+
+/**
+ * Wall rail (owner, 2026-12-05: "the boxes look ugly"): the same footprint and height as the collision box, drawn with rounded
+ * free corners so rims read as soft rails and short walls as round posts. Centred on its origin like BoxGeometry.
+ */
+function railGeometry(THREE, w, h, d, rounded, radius = 4) {
+  const limit = Math.max(0.5, Math.min(radius, w / 2 - 0.01, d / 2 - 0.01)), x = w / 2, y = d / 2, shape = new THREE.Shape();
+  // The extrusion is laid flat below, which turns shape +y into course -y: walk the corners in that order.
+  const path = [[-x, -y, 3, 0, 1, 1, 0], [x, -y, 2, -1, 0, 0, 1], [x, y, 1, 0, -1, -1, 0], [-x, y, 0, 1, 0, 0, -1]];
+  path.forEach(([cx, cy, corner, inX, inY, outX, outY], i) => {
+    const r = rounded[corner] ? limit : 0;
+    if (i) shape.lineTo(cx + inX * r, cy + inY * r); else shape.moveTo(cx + inX * r, cy + inY * r);
+    if (r) shape.quadraticCurveTo(cx, cy, cx + outX * r, cy + outY * r);
+  });
+  shape.closePath();
   const geometry = new THREE.ExtrudeGeometry(shape, { depth: h, bevelEnabled: false, curveSegments: 4 });
   geometry.rotateX(-Math.PI / 2); geometry.translate(0, -h / 2, 0);
   return geometry;
@@ -142,14 +161,14 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
       g.add(ink(wall));
       continue;
     }
-    const capHeight = Math.min(4, WALL_HEIGHT / 4), bodyHeight = WALL_HEIGHT - capHeight;
-    const wall = new THREE.Mesh(railGeometry(THREE, r[2], bodyHeight, r[3]), surface('wall', T.brick, Math.max(r[2], r[3]) / 90, 1, { transparent: true }));
+    const capHeight = Math.min(4, WALL_HEIGHT / 4), bodyHeight = WALL_HEIGHT - capHeight, rounded = railCorners(r, hl.w);
+    const wall = new THREE.Mesh(railGeometry(THREE, r[2], bodyHeight, r[3], rounded), surface('wall', T.brick, Math.max(r[2], r[3]) / 90, 1, { transparent: true }));
     wall.position.set(...at(r[0] + r[2] / 2, r[1] + r[3] / 2, bodyHeight / 2)); wall.castShadow = wall.receiveShadow = true;
     wall.userData.fade = true;
     wall.userData.wall = true;
     g.add(ink(wall));
     // A lighter cap along the top, so a rail reads as a trimmed edge instead of a solid block.
-    const cap = new THREE.Mesh(railGeometry(THREE, r[2] + 1, capHeight, r[3] + 1), solid('wallCap', { color: wallCapColor, roughness: 0.5, transparent: true }));
+    const cap = new THREE.Mesh(railGeometry(THREE, r[2] + 1, capHeight, r[3] + 1, rounded), solid('wallCap', { color: wallCapColor, roughness: 0.5, transparent: true }));
     cap.position.set(...at(r[0] + r[2] / 2, r[1] + r[3] / 2, bodyHeight + capHeight / 2)); cap.castShadow = true;
     cap.userData.fade = true;
     cap.userData.wallCap = true;

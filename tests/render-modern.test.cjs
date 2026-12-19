@@ -320,6 +320,12 @@ const { JSDOM } = require('jsdom');
   // landscape trees and fan particles, plus ink hulls. Toon walls are rounded rails with a cap and toon power blocks are smaller
   // (owner, 2026-12-05), so walls and blocks are compared by where they stand on the course, not by their shape.
   {
+    // Wall rails: only free corners are round, so joints stay clean. Corners run min/min, max/min, max/max, min/max.
+    const { railCorners } = await import('../src/render/course-scene.js');
+    const rim = [0, 0, 100, 8], side = [0, 0, 8, 100], stub = [40, 8, 8, 30], alone = [200, 200, 8, 30], walls = [rim, side, stub, alone];
+    assert.deepEqual(railCorners(alone, walls), [true, true, true, true], 'a free wall is round at every corner');
+    assert.deepEqual(railCorners(stub, walls), [false, false, true, true], 'a wall is square where it meets another');
+    assert.deepEqual(railCorners(rim, walls), [true, true, true, false], 'a shared outer corner stays round');
     const { buildCourseScene, createMaterialLibrary } = await import('../src/render/index.js');
     const layout = o => o.userData.wall || o.userData.powerBlock ? { at: [o.position.x, o.position.z], wall: !!o.userData.wall } : ({ type: o.type, p: o.position.toArray(), r: o.rotation.toArray().slice(0, 3), s: o.scale.toArray(),
       g: o.geometry && !o.isSprite ? [o.geometry.type, o.geometry.parameters || null] : null,
