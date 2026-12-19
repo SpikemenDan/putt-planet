@@ -48,6 +48,26 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     dom.window.close();
     return out;
   };
+  // The ribbon funnel (2026-12-05) of a course tornado and of a placed Tornado power-up, read from the real scene after a frame.
+  const tornadoMeasure = display => {
+    const dom = new JSDOM('<canvas></canvas>');
+    const canvas = dom.window.document.querySelector('canvas');
+    const ctx = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 10 }) : key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
+    dom.window.HTMLCanvasElement.prototype.getContext = () => ctx;
+    const backend = { capabilities: { getMaxAnisotropy: () => 4 }, shadowMap: {}, info: { memory: { geometries: 0, textures: 0 }, programs: [], render: { calls: 0, triangles: 0 } }, setSize() {}, setPixelRatio() {}, render() {}, dispose() {} };
+    const renderer = createGameRenderer({ THREE, canvas, random: () => 0.37, createWebGLRenderer: () => backend, display });
+    const view = createGameView({ renderer });
+    view.setCourse({ ...definitions[0], tornado: [[200, 150, 60, -240]] }, 0);
+    const hazard = { id: 1, kind: 'tornado', seed: 7, startTime: 0, endTime: 20, x: 300, y: 200 };
+    view.frame({ now: 2000, dt: 0.016, hazardTime: 5, globalHazards: [hazard], local: { x: 10, y: 20, z: 0, vx: 0, vy: 0, moving: false, mode: 'play', color: 0 } });
+    const funnels = [];
+    renderer.scene.traverse(o => { if (o.name === 'tornado-funnel') funnels.push(o.children[0].material.uniforms); });
+    const pick = u => ({ bands: u.uBands.value, opacity: u.uOpacity.value, twist: Math.abs(u.uTwist.value), spin: Math.abs(u.uSpin.value), bottom: u.uBottom.value, top: u.uTop.value, streaks: u.uStreaks.value, sway: u.uSway.value, ink: u.uInk.value });
+    const out = funnels.map(pick);
+    view.dispose();
+    dom.window.close();
+    return out;
+  };
   // VIS-E: the world atmosphere on a course tagged Ares or Luna, measured over a stretch of frames (gusts and flares vary with time).
   const atmosphereMeasure = (display, world) => {
     const dom = new JSDOM('<canvas></canvas>');
@@ -221,6 +241,23 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     assert.ok(env({ lunaDustDensity: 2 }, 'luna').lunaDust === 4800 && env({ lunaDustDensity: 2 }, 'luna').lunaSolar === 1200, 'environment.lunaDustDensity sets the mote and particle count');
     assert.ok(env({ lunaSolar: 0 }, 'luna').wash === 0 && env({ lunaSolar: 2 }, 'luna').wash > luna.wash, 'environment.lunaSolar sets the solar flare strength');
     assert.deepEqual(env({ aresWind: 2, lunaDust: 0 }, 'gaia'), { aresStreaks: 0, aresDust: 0, lunaDust: 0, lunaSolar: 0, wash: 0 }, 'Gaia courses draw none of it');
+    // tornado (2026-12-05): each setting reaches both funnels, the course tornado's and the Tornado power-up's.
+    {
+      const base = tornadoMeasure(DEFAULT_DISPLAY);
+      assert.equal(base.length, 2, 'the course tornado and the placed Tornado both draw a ribbon funnel');
+      assert.ok(base.every(f => f.bands === 5 && f.opacity > 0 && f.top > f.bottom), 'by default each funnel has 5 visible bands and widens upward');
+      const tw = values => tornadoMeasure(createDisplay({ tornado: values }));
+      const each = (values, test, message) => { const m = tw(values); assert.ok(m.length === 2 && m.every((f, i) => test(f, base[i])), message); };
+      each({ bands: 11 }, f => f.bands === 11, 'tornado.bands sets the band count');
+      each({ opacity: 0 }, f => f.opacity === 0, 'tornado.opacity 0 hides the funnel');
+      each({ twist: 2.2 }, (f, b) => Math.abs(f.twist - 2 * b.twist) < 1e-9, 'tornado.twist sets the turns from ground to top');
+      each({ spinSpeed: 1 }, (f, b) => Math.abs(f.spin - 2 * b.spin) < 1e-9 && f.spin > 0, 'tornado.spinSpeed sets the turning speed');
+      each({ baseWidth: 2 }, (f, b) => Math.abs(f.bottom - 2 * b.bottom) < 1e-9 && f.top === b.top, 'tornado.baseWidth widens only the bottom');
+      each({ topWidth: 2.4 }, (f, b) => Math.abs(f.top - 2 * b.top) < 1e-9 && f.bottom === b.bottom, 'tornado.topWidth widens only the top');
+      each({ streaks: 0 }, f => f.streaks === 0, 'tornado.streaks 0 draws smooth ribbons');
+      each({ sway: 0 }, f => f.sway === 0, 'tornado.sway 0 holds the funnel straight');
+      each({ ink: 1 }, (f, b) => f.ink === 1 && b.ink < 1, 'tornado.ink sets the edge ink');
+    }
     // Destination view (VIS-M4, the same scene in space): each `space` setting changes exactly its own measurement. One scene reads a
     // live display object, as the dev tuner's does, so the settings change between measurements without rebuilding the planet.
     {
@@ -299,7 +336,7 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
     // and space.hopZoom, space.hopWait, space.hopDelay and space.hopSlide, where the lobby vehicle hops between planets, and the lobbyLook group, where each value lands on its own CSS variable on the real Solo lobby.
     // The audio group is checked in tests/audio.test.cjs, where each level scales the real voice and master gains of the adapter the app creates.
     // The table covers every DISPLAY setting, so a new setting cannot be added without a reach check.
-    assert.deepEqual([...Object.keys(expectations), 'ball.visualScale', ...['spinSpeed', 'axisTilt', 'horizonHeight', 'cameraAltitude', 'cloudCover', 'cloudDrift', 'finishTime', 'atmosphere', 'atmosphereHeight', 'citySize', 'lunaSize', 'backgroundDim', 'outlineWidth', 'planes', 'boats', 'satellites', 'paintedMaps', 'ballPulse', 'ballBounce'].map(k => 'loading.' + k), ...['travelSeconds', 'nebula', 'distance', 'revolveSeconds'].map(k => 'space.' + k), ...['buttonScale', 'stagger', 'bob', 'tilt', 'shineSeconds', 'cardTint'].map(k => 'menu.' + k), ...['zoom', 'sway', 'bob', 'spinSeconds'].map(k => 'lobby.' + k), ...['hopZoom', 'hopWait', 'hopDelay', 'hopSlide'].map(k => 'space.' + k), ...['glow', 'flipSeconds'].map(k => 'lobbyLook.' + k), ...['aresWind', 'aresWindDensity', 'lunaDust', 'lunaDustDensity', 'lunaSolar'].map(k => 'environment.' + k), ...['detail', 'flightSeconds', 'flightArc', 'flags', 'stagger'].map(k => 'atlas.' + k), ...['master', 'menu', 'turn', 'stroke', 'cup', 'celebration', 'powerup', 'hazard'].map(k => 'audio.' + k)].sort(), DISPLAY_FIELDS.map(f => f[0]).sort());
+    assert.deepEqual([...Object.keys(expectations), 'ball.visualScale', ...['spinSpeed', 'axisTilt', 'horizonHeight', 'cameraAltitude', 'cloudCover', 'cloudDrift', 'finishTime', 'atmosphere', 'atmosphereHeight', 'citySize', 'lunaSize', 'backgroundDim', 'outlineWidth', 'planes', 'boats', 'satellites', 'paintedMaps', 'ballPulse', 'ballBounce'].map(k => 'loading.' + k), ...['travelSeconds', 'nebula', 'distance', 'revolveSeconds'].map(k => 'space.' + k), ...['buttonScale', 'stagger', 'bob', 'tilt', 'shineSeconds', 'cardTint'].map(k => 'menu.' + k), ...['zoom', 'sway', 'bob', 'spinSeconds'].map(k => 'lobby.' + k), ...['hopZoom', 'hopWait', 'hopDelay', 'hopSlide'].map(k => 'space.' + k), ...['glow', 'flipSeconds'].map(k => 'lobbyLook.' + k), ...['aresWind', 'aresWindDensity', 'lunaDust', 'lunaDustDensity', 'lunaSolar'].map(k => 'environment.' + k), ...['bands', 'opacity', 'twist', 'spinSpeed', 'baseWidth', 'topWidth', 'streaks', 'sway', 'ink'].map(k => 'tornado.' + k), ...['detail', 'flightSeconds', 'flightArc', 'flags', 'stagger'].map(k => 'atlas.' + k), ...['master', 'menu', 'turn', 'stroke', 'cup', 'celebration', 'powerup', 'hazard'].map(k => 'audio.' + k)].sort(), DISPLAY_FIELDS.map(f => f[0]).sort());
   });
 
   // ---- TUNING probes: [name, setting, value, code printing one number, expected default, expected with the override]

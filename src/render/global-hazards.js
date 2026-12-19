@@ -1,7 +1,7 @@
 /**
  * Global weather hazards on screen (G1f), drawn in the game's comic style: chunky outlined raindrops and snowflakes,
  * ink wind ribbons that flow over walls and part around the ball, a glossy wet sheen (rain) or an icy frost sheen (snow) on the floor, a thick outlined
- * lightning bolt with a star burst, outlined tornado and hurricane, and a wind arrow / placement ring for the targeting cue.
+ * lightning bolt with a star burst, a white ribbon tornado funnel, an outlined hurricane, and a wind arrow / placement ring for the targeting cue.
  * Presentation only: every position and phase comes from the same pure functions the simulation uses
  * (src/gameplay/global-hazards.js) and the hazard time passed in, so every player sees the same weather; nothing here reads or
  * writes simulation state. This is gameplay weather and stays separate from the ambient map weather (weather.js).
@@ -13,6 +13,8 @@
  * and small so the weather never covers the screen. The layer is attached to the scene only while something is shown.
  */
 import { TUNING } from '../shared/tuning.js';
+import { DISPLAY } from '../shared/display.js';
+import { createTornadoFunnel } from './tornado-funnel.js';
 import { surfaceHeight, WALL_HEIGHT } from '../simulation/physics.js';
 import { courseBounds, globalHazardCenter, gustStrength, rayToWall } from '../gameplay/global-hazards.js';
 import { hazardVariant } from '../gameplay/world-weather.js';
@@ -149,7 +151,7 @@ const SHEEN_FRAGMENT = `
     gl_FragColor = vec4(mix(uColor, vec3(1.0), gloss * 0.8 + sp), a);
   }`;
 
-export function createGlobalHazardLayer({ THREE, scene }) {
+export function createGlobalHazardLayer({ THREE, scene, display = DISPLAY }) {
   const group = new THREE.Group();
   group.name = 'global-hazards';
   const owned = [];
@@ -322,21 +324,14 @@ export function createGlobalHazardLayer({ THREE, scene }) {
   const solid = (color, opacity, side = THREE.DoubleSide) => own(new THREE.MeshBasicMaterial({ color, transparent: opacity < 1, opacity, depthWrite: false, side }));
   const ink = () => own(new THREE.MeshBasicMaterial({ color: 0x0d0a17, depthWrite: false, side: THREE.DoubleSide }));
 
-  /** Tornado: stacked tilted rings that widen upward, each with a dark comic outline, and its reach marked on the ground. */
+  /** Tornado: the white ribbon funnel (tornado-funnel.js, the same as the course tornado's), and its reach marked on the ground. */
   function tornadoMesh() {
-    const root = new THREE.Group(), rings = [], reach = TUNING.globalHazards.vortexRange;
-    for (let i = 0; i < 7; i++) {
-      const u = i / 6, r = 7 + 30 * u * u + 8 * u, tube = 3 + 2 * u;
-      const pivot = new THREE.Group();
-      const outline = new THREE.Mesh(own(new THREE.TorusGeometry(r, tube + 1.6, 6, 24)), ink());
-      const ring = new THREE.Mesh(own(new THREE.TorusGeometry(r, tube, 6, 24)), solid(i % 2 ? 0xdfe5f0 : 0x9aa4bd, 1));
-      outline.renderOrder = 3; ring.renderOrder = 4;
-      pivot.add(outline, ring); pivot.rotation.x = Math.PI / 2; pivot.position.y = 8 + u * 95; pivot.userData = { u, i };
-      rings.push(pivot); root.add(pivot);
-    }
+    const root = new THREE.Group(), reach = TUNING.globalHazards.vortexRange;
+    const funnel = createTornadoFunnel(THREE, { height: 110, bottom: 7, top: 45 }, own);
+    root.add(funnel.root);
     const cap = new THREE.Mesh(own(new THREE.RingGeometry(reach - 2.5, reach, 56)), solid(0x0d0a17, 0.55)); cap.rotation.x = -Math.PI / 2; cap.position.y = 0.8; root.add(cap);
     const dash = new THREE.Mesh(own(new THREE.RingGeometry(reach - 1.2, reach - 0.2, 56)), solid(0xdfe5f0, 0.6)); dash.rotation.x = -Math.PI / 2; dash.position.y = 0.85; root.add(dash);
-    return { root, tick: (t, k) => rings.forEach(p => { const { u, i } = p.userData; p.rotation.z = t * (3 - 1.5 * u) + i; p.position.x = Math.sin(t * 2 + i) * (2 + 4 * u); p.position.z = Math.cos(t * 2 + i) * (2 + 4 * u); p.scale.setScalar(0.4 + 0.6 * k); }) };
+    return { root, tick: (t, k) => funnel.update(t, display.tornado, 0.4 + 0.6 * k) };
   }
 
   /** Hurricane: broad outlined spiral arms turning around a calm eye, low over the course. */
