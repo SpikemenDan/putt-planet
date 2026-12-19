@@ -26,6 +26,7 @@ export function createCourseDocument() {
       ...(data.definitions[index].curvedRamps ? {curvedRamps:structuredClone(data.definitions[index].curvedRamps)} : {}),
       ...(data.definitions[index].drops ? {drops:structuredClone(data.definitions[index].drops)} : {}),
       ...(data.definitions[index].tubes ? {tubes:structuredClone(data.definitions[index].tubes)} : {}),
+      ...(data.definitions[index].rides ? {rides:structuredClone(data.definitions[index].rides)} : {}),
       ...(data.definitions[index].water ? {water:structuredClone(data.definitions[index].water)} : {}),
       ...(data.definitions[index].wind ? {wind:structuredClone(data.definitions[index].wind)} : {}),
       ...(data.definitions[index].cups ? {cups:structuredClone(data.definitions[index].cups)} : {}) },
@@ -71,6 +72,7 @@ export function validateCourseDocument(document) {
         curvedRamps: p.curvedRamps,
         drops: p.drops,
         tubes: p.tubes,
+        rides: p.rides,
         water: p.water,
         wind: p.wind,
         cups: p.cups

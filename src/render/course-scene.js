@@ -15,6 +15,7 @@ import { createTornadoFunnel } from './tornado-funnel.js';
  */
 
 import { cupOf, rampHeight, curvedRampHeight, surfaceHeight, CUP_DEPTH, WALL_HEIGHT } from '../simulation/physics.js';
+import { rideGeometry } from '../simulation/rides.js';
 import { TUNING } from '../shared/tuning.js';
 import { displayColor, TELEPORTER_COLORS } from './materials.js';
 import { createWindStreaks } from './weather.js';
@@ -253,6 +254,26 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
       );
       exitCollar.position.set(...exitPos);
       g.add(ink(exitCollar));
+    }
+  }
+  if (hl.rides) { // Rapier rides (#448 spike): the same triangle mesh the ball rides on
+    for (const ride of hl.rides) {
+      const { positions, indices } = rideGeometry(ride);
+      const local = new Float32Array(positions.length);
+      for (let i = 0; i < positions.length; i += 3) local.set(at(positions[i], positions[i + 1], positions[i + 2]), i);
+      const geometry = new THREE.BufferGeometry();
+      geometry.setAttribute('position', new THREE.BufferAttribute(local, 3));
+      geometry.setIndex(new THREE.BufferAttribute(indices, 1));
+      geometry.computeVertexNormals();
+      const color = ride.color ?? 0xff7a3d;
+      const material = toon
+        ? library.toon(color, { side: THREE.DoubleSide, roughness: 0.35 })
+        : new THREE.MeshStandardMaterial({ color, side: THREE.DoubleSide, roughness: 0.35 });
+      const mesh = new THREE.Mesh(geometry, material);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      mesh.userData.ride = ride.id;
+      g.add(mesh);
     }
   }
   for (const p of hl.pit) {

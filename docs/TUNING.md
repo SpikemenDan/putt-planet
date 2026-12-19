@@ -213,6 +213,18 @@ modules load, so the panel never changes them in a running game. On the dev serv
 To ship chosen values, export them and edit `DEFAULT_TUNING` deliberately, then
 regenerate the affected solver evidence (this is a retune, not an extraction).
 
+## Rapier rides (#448)
+
+The owner chose "today's roll" with the hybrid zone handoff in the local ride-chamber preview (`tests/fixtures/rides/preview.html`) on 2026-12-03. Inside a ride's box a per-player Rapier world moves the ball; golf rules run everywhere else. The defaults copy turf roll so speed carries across the handoff. The "more physical" preset (friction 0.8, restitution 0.3, rolling drag 3, linear damping 0.05, angular damping 0.02) was rejected: it looked the same on most shots and threw the 80% half-pipe shot out of the ride. Preview slider changes are temporary overrides. Phase 1 wires rides into the app, CLI and solver.
+
+| Setting | Default | Range | Units | Effect |
+| --- | --- | --- | --- | --- |
+| `rides.friction` | 0.5 | 0 to 2 | coefficient | Coulomb friction between ball and track. |
+| `rides.restitution` | 0.25 | 0 to 1 | factor | Bounce when the ball hits or lands on the track. |
+| `rides.rollingDrag` | 15 | 0 to 1000 | units/s² | Constant rolling deceleration on the track (matches `surface.turf.drag`). |
+| `rides.linearDamping` | 0.5 | 0 to 10 | 1/s | Speed-proportional damping (matches `surface.turf.friction`). |
+| `rides.angularDamping` | 0 | 0 to 10 | 1/s | Spin damping. |
+
 ## G1g course mechanics
 
 The owner accepted these candidate defaults in the local G1g chamber preview on 2026-11-05. Legacy fan, tornado and teleporter tuples keep their current behavior. These settings apply to optional `mechanics` records. Physics changes reset the preview; temporary overrides never enter ordinary rooms. Per-record `height` and fan/vortex `acceleration` overrides are explicit, validated course data.

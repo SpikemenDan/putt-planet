@@ -3,7 +3,7 @@
   "task": "SV1: shortest robust route within par 2..6 per putt (hole-in-one optional)",
   "mode": "full",
   "gravity": 700,
-  "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+  "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
   "solverConfig": {
     "version": 2,
     "minPar": 2,
@@ -83,7 +83,7 @@
         "puttId": "grand-finale-putt-1",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1110cf6d0cbdc4a650aace1ca5b464557ec341ba74fbc1c8e5c087fac86ab5e6",
         "searchMode": "full"
       }
@@ -124,7 +124,7 @@
         "puttId": "grand-finale-putt-3",
         "gravity": 700,
         "courseSha256": "97cf219dff1101d1c95b956b67fb028d5c8b5337d7a2409f39d3148352b0774e",
-        "simulationSha256": "85daae827c8847f29af402264e004a4c58819d4ae08e4dbdb72473ea505f426b",
+        "simulationSha256": "cbebf6798382d3b0ac58a17d331a58b11a0b8619bcea6a59e9c1b49d6818e2bf",
         "configurationSha256": "1110cf6d0cbdc4a650aace1ca5b464557ec341ba74fbc1c8e5c087fac86ab5e6",
         "searchMode": "full"
       }
