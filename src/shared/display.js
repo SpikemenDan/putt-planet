@@ -12,7 +12,9 @@
  * src/ui/SoloSteps.jsx, as CSS variables) uses a multiplier and seconds; the `space` group (the Solo
  * destination view in src/render/planet-scene.js) uses seconds, fractions and a multiplier. The `atlas` group (the 3D level select,
  * src/render/atlas-scene.js and src/ui/WorldSelect.jsx) uses a multiplier, seconds and a fraction. The `environment` group (VIS-E
- * world atmosphere, src/render/atmosphere.js) holds multipliers for the Ares and Luna scenery. The `audio` group (A1, src/audio/adapter.js)
+ * world atmosphere, src/render/atmosphere.js) holds multipliers for the Ares and Luna scenery.
+ * The `tornado` group (the ribbon funnel of the course tornado and the Tornado power-up, src/render/tornado-funnel.js) uses a count, an opacity,
+ * turns, turns per second and multipliers. The `audio` group (A1, src/audio/adapter.js)
  * holds the output level as a gain and one loudness multiplier per family of sounds; it is local to each player and never sent.
  */
 
@@ -73,6 +75,15 @@ export const DISPLAY_FIELDS = Object.freeze([
   ['environment.lunaDust', 0, 2, 'Luna courses: brightness of the floating dust motes (0 hides them). Visual only.'],
   ['environment.lunaDustDensity', 0, 2, 'Luna courses: how many dust motes and sun particles fill the air, as a multiplier of 2400 motes and 600 particles (plus 420 and 60 close around the camera). Visual only.'],
   ['environment.lunaSolar', 0, 2, 'Luna courses: strength of solar activity: the sun particles and the gold wash of each solar flare (0 hides them). Visual only.'],
+  ['tornado.bands', 2, 16, 'Tornado (course element and power-up): ribbon bands spiralling round the funnel (rounded to whole bands).'],
+  ['tornado.opacity', 0, 1, 'Tornado: opacity of the white ribbon funnel (0 hides it; the course tornado keeps its debris).'],
+  ['tornado.twist', 0, 4, 'Tornado: turns each band makes round the funnel from the ground to the top (0 runs them straight up).'],
+  ['tornado.spinSpeed', 0, 3, 'Tornado: how fast the bands turn round the funnel, in turns per second (0 holds them still).'],
+  ['tornado.baseWidth', 0.2, 3, 'Tornado: width of the funnel at the ground, as a multiplier of its usual size.'],
+  ['tornado.topWidth', 0.3, 2.5, 'Tornado: width of the funnel at the top, as a multiplier of its usual size (the course tornado is 0.6 of its reach there).'],
+  ['tornado.streaks', 0, 1, 'Tornado: how far the bands break into wisps and streaks (0 draws smooth solid ribbons).'],
+  ['tornado.sway', 0, 3, 'Tornado: how far the funnel snakes from side to side, as a multiplier of 6 world units at the top (0 holds it straight).'],
+  ['tornado.ink', 0, 1, 'Tornado: strength of the dark comic ink line along the trailing edge of each band (0 leaves pure white ribbons).'],
   ['audio.master', 0, 1, 'Output level of all game sound before each player sets their own volume, as a gain (0 is silent). Was a fixed 0.7.'],
   ['audio.menu', 0, 2, 'Loudness of the menu hover and click sounds, as a multiplier (0 silences them).'],
   ['audio.turn', 0, 2, 'Loudness of the turn cues: the your-turn sting, the ready ring when the ball comes to rest and the warp between holes, as a multiplier.'],
@@ -94,6 +105,7 @@ export const DEFAULT_DISPLAY = {
   lobbyLook: { glow: 1, flipSeconds: 0.5 },
   atlas: { detail: 0.8, flightSeconds: 1.15, flightArc: 0.15, flags: 1, stagger: 0.07 },
   environment: { aresWind: 1, aresWindDensity: 1, lunaDust: 1, lunaDustDensity: 1, lunaSolar: 1 },
+  tornado: { bands: 5, opacity: 0.85, twist: 1.1, spinSpeed: 0.5, baseWidth: 1, topWidth: 1.2, streaks: 0.5, sway: 1, ink: 0.25 },
   audio: { master: 0.7, menu: 1, turn: 1, stroke: 1, cup: 1, celebration: 1, powerup: 1, hazard: 1 },
 };
 

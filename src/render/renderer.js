@@ -176,7 +176,7 @@ export function createGameRenderer({ THREE, canvas, createCanvas, random = Math.
 
   const remotes = new Map();
   const deployableLayer = createDeployableLayer({ THREE, scene, library, toon });
-  const globalHazardLayer = createGlobalHazardLayer({ THREE, scene });
+  const globalHazardLayer = createGlobalHazardLayer({ THREE, scene, display });
   const updateWallFade = createWallFade(THREE);
   let build = null, lastMode = '', width = 0, disposed = false;
   const bufferSize = new THREE.Vector2();
@@ -331,7 +331,7 @@ export function createGameRenderer({ THREE, canvas, createCanvas, random = Math.
       build.powerBlocks.forEach((block, k) => {
         block.mesh.visible = !(local?.collected?.[k]);
         block.mesh.rotation.y = t * 1.5 + k;
-        block.mesh.position.y = surfaceHeight(course, ...block.at) + 18 + Math.sin(t * 3 + k) * 3;
+        block.mesh.position.y = surfaceHeight(course, ...block.at) + block.hover + Math.sin(t * 3 + k) * 3;
       });
       for (const f of build.fans) {
         f.blades.rotation.z += dt * 14;
@@ -397,7 +397,8 @@ export function createGameRenderer({ THREE, canvas, createCanvas, random = Math.
         mesh.position.x = r[0] + r[2] / 2;
         mesh.position.z = r[1] + r[3] / 2;
       }
-      for (const { vortex: v, particles, count } of build.vortices) {
+      for (const { vortex: v, funnel, particles, count } of build.vortices) {
+        funnel?.update(t, display.tornado);
         const a = particles.geometry.attributes.position;
         for (let i = 0; i < count; i++) {
           const f = (i / count + t * 0.27) % 1, r = 8 + f * v[2] * 0.6, ang = i * 2.399 + t * 5 * Math.sign(v[3]);
