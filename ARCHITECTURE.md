@@ -143,7 +143,7 @@ Design implications of the 2026-11-03 vision in MODERNIZATION_PLAN.md. Nothing h
 
 ## Deferred architecture changes
 
-Rapier was evaluated and production adoption is deferred (docs/reviews/P1_RAPIER.md); revisit only if the ramp, drop and tube work in K1 proves the custom physics inadequate, and treat it as a separate physics migration that re-solves every course. A general authoritative game server is unnecessary: N4 keeps ball physics in the browser and gives the server room coordination only. Public matchmaking, accounts, native packaging and offline packaging remain out of scope.
+Rapier moves the ball only inside a ride's box (physical loops and half-pipes, #448; owner decision 2026-12-03, docs/TUNING.md "Rapier rides"). The custom physics and golf rules run everywhere else. Rapier loads lazily, only for a course with rides. A general authoritative game server is unnecessary: N4 keeps ball physics in the browser and gives the server room coordination only. Public matchmaking, accounts, native packaging and offline packaging remain out of scope.
 
 ## Course geometry integrity (CL1)
 

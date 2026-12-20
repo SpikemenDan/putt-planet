@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useContext, useState } from 'react';
 import { LAUNCH_COUNTDOWN_MS } from '../shared/constants.js';
 import { createStageHandle, UiContext, useView } from './context.js';
 import { Banner } from './Banner.jsx';
@@ -9,7 +9,7 @@ import { MapSelect } from './MapSelect.jsx';
 import { Results } from './Results.jsx';
 import { RoomLobby } from './RoomLobby.jsx';
 import { ScorecardOverlay } from './Scorecard.jsx';
-import { MESSAGES } from './commands.js';
+import { MESSAGES, UiCommands } from './commands.js';
 import { DISPLAY } from '../shared/display.js';
 import app from './App.module.css';
 import './fonts/fonts.css';
@@ -19,6 +19,8 @@ function Screens({ onCanvas, initialName, initialRoomCode, initialView }) {
   const screens = useView(v => v.screens);
   const webglUnavailable = useView(v => v.webglUnavailable);
   const landing = useView(v => v.landing);
+  const ridesNotice = useView(v => v.ridesNotice);
+  const { dispatch } = useContext(UiContext);
   return (
     <div className={app.app}>
       <div className={app.netnotice} hidden={!webglUnavailable} role="status" data-ui="webgl-notice">{webglUnavailable ? MESSAGES.webglUnavailable : ''}</div>
@@ -27,6 +29,9 @@ function Screens({ onCanvas, initialName, initialRoomCode, initialView }) {
       <RoomLobby hidden={!screens.lobby} />
       <MapSelect hidden={!screens.voting} />
       <div className={app.netnotice} hidden={!screens.netNotice} role="alert">{screens.netNotice ? (screens.reconnecting ? MESSAGES.reconnecting : screens.connectionReason || MESSAGES.connectionLost) : ''}</div>
+      <div className={app.netnotice} hidden={!ridesNotice} role={ridesNotice === 'failed' ? 'alert' : 'status'} data-ui="rides-notice">
+        {ridesNotice === 'failed' ? <>{MESSAGES.ridesFailed} <button type="button" onClick={() => dispatch({ type: UiCommands.RETRY_RIDES })}>Try again</button></> : ridesNotice ? MESSAGES.ridesLoading : ''}
+      </div>
       <ScorecardOverlay />
       <Banner />
       <GameScreen hidden={!screens.game} onCanvas={onCanvas} />

@@ -24,7 +24,7 @@ export const BANNER_GAP_MS = 350;
 
 const DEFAULT_LOCAL = Object.freeze({
   active: false, connecting: false, connectError: '', connected: true, id: null, isHost: false, roomCode: '',
-  mode: 'lobby', strokes: 0, inventory: [], hazardPrompt: null, soundOn: true, qualityHigh: true, viewLabel: 'Ball cam', colors: null, webglUnavailable: false, cosmetics: normalizeCosmetics(), destination: 'gaia',
+  mode: 'lobby', strokes: 0, inventory: [], hazardPrompt: null, soundOn: true, qualityHigh: true, viewLabel: 'Ball cam', colors: null, webglUnavailable: false, ridesNotice: '', cosmetics: normalizeCosmetics(), destination: 'gaia',
 });
 
 function deepFreeze(value) {
@@ -78,6 +78,7 @@ export function createUiStore({ courses, clock = globalThis }) {
       results: reuse('results', hasRoom && screens.results ? resultsView(room, local, courses) : null),
       toast,
       webglUnavailable: !!local.webglUnavailable,
+      ridesNotice: hasRoom && screens.game ? local.ridesNotice || '' : '',
       banner: reuse('banner', { ...banner }),
     };
     return Object.freeze(view);

@@ -25,6 +25,7 @@ import { createPlanetScene } from '../render/planet-scene.js';
 import { colorOf, CONNECT_ERRORS, connectErrorMessage, createCourseInfo, createUiDispatcher, createUiStore, initialRoomCode, MESSAGES, mountUi, parseJoinRequest, sanitizeName, UiCommands } from '../ui/index.js';
 import { reducedMotion as isReducedMotion } from '../ui/motion.js';
 import { CAMERA_PREFS_KEY, MOTION_PREFS_KEY, normalizeCameraPrefs, normalizeMotionPref, readPref, writePref } from '../shared/preferences.js';
+import { courseHasRides, initRides, ridesReady } from '../simulation/index.js';
 import { createPutt } from './putt.js';
 import { openRoom } from './room.js';
 import { frameSounds, PRESENCE_INTERVAL_MS, TICK_MS } from './rules.js';
@@ -37,6 +38,7 @@ const PRESENCE_MODES = { play: 'play', sunk: 'sunk', wait: 'sunk', spectator: 's
 /** Per-tab room identity for each code, so a reload can resume the same seat. */
 const RESUME_KEY = code => 'putt-planet:server-resume:' + code;
 export const DEV_TUNING_PARTY_REFUSAL = 'Development TUNING overrides are on (?tune). Party rooms are disabled so every player simulates the same physics. Clear them in the tuning panel (Reset all to shipped, then Apply and reload) to play online.';
+export const DEV_COURSES_PARTY_REFUSAL = 'Development courses are on (?rides). Party rooms are disabled because every player must have the same courses. Remove ?rides from the address to play online.';
 
 /**
  * @param {object} options
@@ -50,10 +52,12 @@ export const DEV_TUNING_PARTY_REFUSAL = 'Development TUNING overrides are on (?t
  * @param {number} [options.soloBoardingMs] Solo's boarding countdown after Play Solo (tests shorten it); 5 s by default
  * @param {(options: object) => object} [options.createTransport] Online transport seam (tests use the in-memory hub)
  * @param {{active: boolean, gravity: number}|null} [options.worldPreview] Development only (src/devtools/world-preview.js): world gravity used in solo rooms; parties always use Gaia's shipped gravity
+ * @param {{data: object, courses: object[]}|null} [options.devCourses] Development only (src/devtools/ride-route.js): course data and matching document courses played instead of the shipped ones; solo rooms only
+ * @param {() => Promise<object>} [options.importRapier] Ride physics loader seam (tests)
  */
-export function createApp({ devTuningActive = false, worldPreview = null, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter({ display }), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
+export function createApp({ devTuningActive = false, worldPreview = null, devCourses = null, importRapier, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter({ display }), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
   const clock = { now: () => win.performance.now(), setTimeout: (f, d) => win.setTimeout(f, d), clearTimeout: id => win.clearTimeout(id) };
-  const data = createCourseData();
+  const data = devCourses?.data ?? createCourseData();
   const courses = createCourseInfo(data);
   const store = createUiStore({ courses, clock });
   // localStorage can be missing or throw (privacy modes); the choice then simply does not persist.
@@ -79,6 +83,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
   let aimWobble = 1; // aim sway multiple from the current room's Custom rules (VIS-U)
   let room = null, putt = null, puttPolicy = null, carriedInventory = [], activeRound = null, lastPhase = null, renderer = null, view = null, input = null;
   let quality = true, leaving = false, disposed = false, frameId = null, lastFrame = 0, lastPresence = -Infinity, lastSound = null, lastLocal = '';
+  let ridesRound = null, ridesLoading = false, ridesFailed = false, ridesNotice = ''; // ride physics (#448), loaded only for a map with rides
   const remoteSeen = new Map(); // id -> {strokes, done, fx}
   const smooth = createRemoteInterpolator(); // remote balls are drawn slightly behind, between samples
   let presence = {};
@@ -112,6 +117,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
     if (!request.ok) { alert(request.message); return; }
     // DX2: development gameplay overrides would desynchronise a party room, where every player must simulate the same physics.
     if (multi && devTuningActive) { alert(DEV_TUNING_PARTY_REFUSAL); return; }
+    if (multi && devCourses) { alert(DEV_COURSES_PARTY_REFUSAL); return; }
     // Custom rules (VIS-U) from the menu are validated here, at the UI boundary; null plays standard rules.
     if (rules !== null && !validRules(rules)) { alert('Those custom rules are not valid. Reset them and try again.'); return; }
     if (room) leave(true);
@@ -122,7 +128,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
     setLocal({ connecting: true, connectError: '' });
     try {
       const stored = multi && !create ? resume.read(request.roomCode) : null;
-      const opened = await openRoom({ multi, create: multi && create, name: request.name, color: colorPref, roomCode: request.roomCode, rules: rules === null ? null : validateRules(rules), clock, random, createTransport, identity: stored, soloHazards, floorAt: (map, puttIndex, x, y) => placementFloor(resolveRenderCourse(data.definitions[map], puttIndex), x, y), endpoint: serverEndpoint, location: win.location, WebSocket, crypto: win.crypto, signal: controller.signal });
+      const opened = await openRoom({ multi, create: multi && create, name: request.name, color: colorPref, roomCode: request.roomCode, rules: rules === null ? null : validateRules(rules), clock, random, createTransport, identity: stored, soloHazards, courses: devCourses?.courses, floorAt: (map, puttIndex, x, y) => placementFloor(resolveRenderCourse(data.definitions[map], puttIndex), x, y), endpoint: serverEndpoint, location: win.location, WebSocket, crypto: win.crypto, signal: controller.signal });
       if (disposed || controller.signal.aborted || generation !== joinGeneration) { opened.close({ leave: true }); return; }
       joining = null;
       reloadRecovery = !!opened.resumed;
@@ -154,7 +160,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
     for (const stop of roomStops.splice(0)) stop();
     room.close({ leave: forget }); room = null;
     endPutt(); carriedInventory = [];
-    activeRound = null; lastPhase = null; presence = {}; remoteSeen.clear(); smooth.clear();
+    activeRound = null; lastPhase = null; ridesRound = null; presence = {}; remoteSeen.clear(); smooth.clear();
     audio.resetSession();
     setLocal({ active: false, connecting: false, connected: true, reconnecting: false, mode: 'lobby', strokes: 0, inventory: [] });
   }
@@ -204,14 +210,36 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
   function endPutt() {
     if (putt && puttPolicy?.carryover) carriedInventory = [...putt.player.inventory];
     putt?.dispose(); putt = null;
+    syncRidesNotice();
     stopPlacing(); stopTargeting(); awaiting = null; hazardAwaiting = null; setLocal({ hazardPrompt: null });
     input?.cancel();
     lastSound = null;
   }
 
+  /** Loads the ride physics for a map that has rides. Other maps never ask for it. The load is shared, and a failed one can be tried again. */
+  function loadRides(mapIndex) {
+    if (ridesLoading || ridesReady() || !courseHasRides(data.definitions[mapIndex])) return;
+    ridesLoading = true; ridesFailed = false;
+    initRides(importRapier).catch(error => {
+      ridesFailed = true;
+      win.console?.error('Could not load the ride physics', error);
+    }).finally(() => { ridesLoading = false; if (!disposed) syncRidesNotice(); });
+    syncRidesNotice();
+  }
+
+  /** Says why the ball cannot be shot while the current putt waits for its ride physics ('loading' or 'failed'). */
+  function syncRidesNotice() {
+    const notice = !putt?.waitingForRides ? '' : ridesFailed ? 'failed' : 'loading';
+    if (notice === ridesNotice) return;
+    ridesNotice = notice;
+    setLocal({ ridesNotice });
+  }
+
   function syncRound(s = room?.snapshot) {
     if (!room || !s) return;
     const now = room.now();
+    // Start loading during the countdown, so a map with rides is normally ready at the tee.
+    if (s.phase === SessionPhases.PLAY && ridesRound !== s.roundNumber) { ridesRound = s.roundNumber; loadRides(s.mapIndex); }
     if (s.phase === SessionPhases.LOBBY || s.phase === SessionPhases.SELECT) {
       if (putt || activeRound !== null) { endPutt(); activeRound = null; }
       if (s.phase === SessionPhases.LOBBY) carriedInventory = []; // a tournament keeps its inventory through map selection only
@@ -256,6 +284,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
     }
     reloadRecovery = false;
     putt.mapIndex = s.mapIndex; putt.puttIndex = s.puttIndex;
+    syncRidesNotice();
     if (view) {
       view.setCourse(definition, s.puttIndex);
       if (s.puttIndex > 0 && s.mode !== GameModes.PUTT_PRACTICE && previous && previous.mapIndex === s.mapIndex && definition.putts) {
@@ -436,6 +465,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
         if (key === seenKey) for (const [id, kind] of seenKinds) if (!placed.some(d => d.id === id)) audio.handleEvent({ type: 'deployable_break', kind });
         seenKey = key; seenKinds = new Map(placed.map(d => [d.id, d.kind]));
         const out = putt.frame(t, dt);
+        syncRidesNotice(); // a putt that timed out while waiting no longer needs its rides
         checkGlobalHazardAwaiting(t);
         for (const id of out.deployHits) { audio.handleEvent({ type: 'deployable_hit', kind: seenKinds.get(id) }, { speed: 300 }); room.deployHit(id); }
         for (const cupId of (out.cupEliminations || [])) renderer?.eliminatePongCup(cupId);
@@ -536,6 +566,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
         publish(true);
         break;
       }
+      case UiCommands.RETRY_RIDES: if (putt?.waitingForRides) loadRides(putt.mapIndex); break;
       case UiCommands.CYCLE_CAMERA: {
         if (!view) break;
         const r = view.rig.cycleView();
@@ -641,7 +672,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, soloHa
         return ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), -(putt.player.z + BALL_RADIUS)), new THREE.Vector3());
       },
       getState: () => ({
-        active: !!room, mode: putt ? putt.mode : 'lobby', moving: !!putt?.player.moving, connected: !!room?.connected,
+        active: !!room, mode: putt ? putt.mode : 'lobby', moving: !!putt?.player.moving, connected: !!room?.connected && !putt?.waitingForRides,
         transitioning: view.rig.transitioning, steady: !!putt?.player.armedPowerups.steady, aimMode: putt ? aimModeOf(putt.player) : '', wobble: aimWobble,
         canResetBall: !!putt?.canResetBall,
       }),

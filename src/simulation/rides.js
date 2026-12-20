@@ -7,9 +7,10 @@
  * ball leaves the box or stops, the custom golf simulation takes over again.
  * Courses without `rides` never touch Rapier and behave exactly as before.
  *
- * Rapier is WebAssembly and loads asynchronously, so `await initRides()` must
- * run before a course with rides is stepped. The module is imported lazily,
- * so pages and tools that never simulate a ride never download it.
+ * Rapier is WebAssembly and loads asynchronously, so `await loadRidesFor(course)`
+ * must finish before a course with rides is stepped. The module is imported
+ * lazily and only for a course with rides, so pages and tools that never
+ * simulate a ride never download it.
  *
  * Units: game units (100 per metre) with x/y horizontal and z vertical. The
  * Rapier world runs in metres. `player.z` is the bottom of the ball, as in the
@@ -27,16 +28,36 @@ const EXIT_MARGIN = 8;
 let RAPIER = null;
 let loading = null;
 
-/** Loads and initialises Rapier once. Safe to call repeatedly. */
-export function initRides() {
+const importRapier = () => import('@dimforge/rapier3d-compat');
+
+/**
+ * Loads and initialises Rapier once. Safe to call repeatedly: calls share one load, and a call after a
+ * failed load tries again.
+ *
+ * @param {() => Promise<object>} [load] Module loader seam (tests)
+ */
+export function initRides(load = importRapier) {
   if (RAPIER) return Promise.resolve(RAPIER);
-  loading ??= import('@dimforge/rapier3d-compat').then(async module => {
-    const api = module.default ?? module;
-    await api.init();
-    RAPIER = api;
-    return api;
-  });
+  loading ??= (async () => {
+    try {
+      const module = await load();
+      const api = module.default ?? module;
+      await api.init();
+      RAPIER = api;
+      return api;
+    } finally { loading = null; }
+  })();
   return loading;
+}
+
+/** True when the course, or any of its putts, has a ride and so needs Rapier. */
+export const courseHasRides = course => !!(course?.rides?.length || course?.putts?.some(putt => putt?.rides?.length));
+
+/** Loads Rapier when any of these courses has a ride; otherwise does nothing. Resolves to whether it was needed. */
+export async function loadRidesFor(...courses) {
+  if (!courses.some(courseHasRides)) return false;
+  await initRides();
+  return true;
 }
 
 /** True once `initRides()` has finished. */
@@ -167,7 +188,7 @@ export function setRideFeelOverride(feel) { feelOverride = feel ? { ...feel } : 
 export const rideFeel = () => ({ ...TUNING.rides, ...(feelOverride ?? {}) });
 
 function buildWorld(ride, player, R, gravity) {
-  if (!RAPIER) throw new Error('Rapier is not loaded: await initRides() before simulating a course with rides');
+  if (!RAPIER) throw new Error('Rapier is not loaded: await loadRidesFor(course) or initRides() before simulating a course with rides');
   const feel = rideFeel();
   const geometry = rideGeometry(ride);
   const world = new RAPIER.World({ x: 0, y: 0, z: -gravity * S });

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { createApp } from './app.js';
 import { createDisplayTuner } from '../devtools/display-tuner.js';
 import { createWorldPreview } from '../devtools/world-preview.js';
+import { createRideRoute } from '../devtools/ride-route.js';
 import { TUNING_STARTUP } from '../shared/tuning.js';
 
 // Optional loopback service origin for development; normal hosting uses same-origin WSS.
@@ -12,13 +13,15 @@ const devStorage = () => { try { return window.sessionStorage; } catch { return 
 const tuner = import.meta.env.DEV ? createDisplayTuner({ storage: devStorage() }) : null;
 // ?world: VIS-W gravity playtest box; without it no preview exists, so stored preview state can never apply unseen. Solo rooms only.
 const worldPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('world') ? createWorldPreview({ storage: devStorage() }) : null;
+// ?rides: the Rapier ride chambers (#448) in place of the first map, played through the real solo flow. Solo rooms only.
+const devCourses = import.meta.env.DEV && new URLSearchParams(window.location.search).has('rides') ? createRideRoute() : null;
 const app = createApp({ root: document.getElementById('root'), THREE,
   serverEndpoint: window.__PP_ROOM_ENDPOINT,
-  ...(tuner ? { display: tuner.display, soloHazards: true, worldPreview, devTuningActive: TUNING_STARTUP.overridden } : {}), // development only: lets the preview try weather without a second player
+  ...(tuner ? { display: tuner.display, soloHazards: true, worldPreview, devCourses, devTuningActive: TUNING_STARTUP.overridden } : {}), // development only: lets the preview try weather without a second player
 });
 if (tuner) {
   window.__ppTuner = tuner;
-  if (new URLSearchParams(window.location.search).has('map')) setTimeout(() => { // ?map: straight to the level select, through the real solo flow; ?map=ares or ?map=luna lands on that planet
+  if (['map', 'rides'].some(key => new URLSearchParams(window.location.search).has(key))) setTimeout(() => { // ?map or ?rides: straight to the level select, through the real solo flow; ?map=ares or ?map=luna lands on that planet
     const press = text => [...document.querySelectorAll('button')].find(b => b.textContent === text)?.click();
     const step = (k, fn) => setTimeout(fn, 60 * k); // Solo opens its lobby (owner, 2026-11-18): the planet, then Play Solo
     const turns = { luna: 1, ares: 2 }[new URLSearchParams(window.location.search).get('map')] ?? 0; // left arrow order: Gaia, Luna, Ares

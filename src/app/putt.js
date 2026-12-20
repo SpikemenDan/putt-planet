@@ -10,7 +10,7 @@ import { TUNING } from '../shared/tuning.js';
 import { calculateTimeoutScore } from '../shared/scoring.js';
 import { SimulationEventTypes } from '../shared/simulation.js';
 import { outOfBounds, sinkBall, surfaceHeight } from '../simulation/physics.js';
-import { SimulationEngine } from '../simulation/index.js';
+import { ridesReady, SimulationEngine } from '../simulation/index.js';
 import { activatePowerup, addToInventory, armedState, auraOf, ballRadiusOf, clearAtLaunch, pendingState, powerupName, receiveEffect, rollPowerup, takeFromInventory } from '../gameplay/index.js';
 import { DEPLOYABLE_HIT } from '../gameplay/deployables.js';
 import { courseBounds, hazardHoldsBall, lightningImpulse } from '../gameplay/global-hazards.js';
@@ -53,6 +53,8 @@ export function createPutt({ definition, rule, puttIndex, id, name, playing, tim
   let accumulator = 0, stall = 0, waitUntil = 0, completion = null, fxCount = 0, fx = null, disposed = false;
   const appliedLightning = new Set();
   const positionSamples = [];
+  // Rapier rides (#448): a putt with rides is not stepped until Rapier has loaded (src/app/app.js starts the load).
+  const waitingForRides = () => !disposed && player.mode === 'play' && !!course.rides?.length && !ridesReady();
 
   const result = () => ({ toasts: [], banners: [], completed: null, aim: null, cancelInput: false, openCard: false, placement: null, deployHits: [], cupEliminations: [] });
   const finish = (out, event, now) => {
@@ -73,6 +75,8 @@ export function createPutt({ definition, rule, puttIndex, id, name, playing, tim
     get effect() { return auraOf(player, localNow()); },
     get fx() { return fx; },
     hazardTime,
+    /** True while this putt has rides and their physics has not loaded: no shots, and the ball holds still. The hole timer still runs. */
+    get waitingForRides() { return waitingForRides(); },
     /** Aim straight at the hole from the ball (start of the putt and after the ball stops). */
     aimAngle: () => aimAtHole(course, player),
     /** Ball state the renderer and presence use. */
@@ -83,7 +87,7 @@ export function createPutt({ definition, rule, puttIndex, id, name, playing, tim
 
     /** Legacy launch(); one-shot effects clear at launch. */
     shoot(angle, power) {
-      if (disposed || player.mode !== 'play' || player.moving) return null;
+      if (disposed || player.mode !== 'play' || player.moving || waitingForRides()) return null;
       const event = engine.launch(id, angle, power, shotPower);
       clearAtLaunch(player);
       stall = 0; accumulator = 0;
@@ -107,9 +111,10 @@ export function createPutt({ definition, rule, puttIndex, id, name, playing, tim
         while (positionSamples.length > 0 && now - positionSamples[0].time > (MANUAL_RESET_SECONDS + 1) * 1000) {
           positionSamples.shift();
         }
+        const waiting = waitingForRides();
         const held = hazardHoldsBall(player.globalHazards, hazardTime(), player, player.globalHazardBounds, course);
-        if (!player.moving && (environmentAwake(course, player, hazardTime()) || held)) { out.cancelInput = true; player.moving = true; stall = 0; }
-        if (player.moving) {
+        if (!waiting && !player.moving && (environmentAwake(course, player, hazardTime()) || held)) { out.cancelInput = true; player.moving = true; stall = 0; }
+        if (player.moving && !waiting) {
           stall = held ? 0 : stall + dt; accumulator += dt; // weather moving the ball is not a stuck ball
           while (accumulator >= FIXED_TIMESTEP && player.moving) {
             for (const event of engine.step(FIXED_TIMESTEP).events) {

@@ -2,6 +2,7 @@
 import { createCourseData, createCourseDocument, parseCourseDocument, toSimulationCourses } from '../../src/courses/index.js';
 import fs from 'node:fs';
 import { createDifficultyProvenance } from './provenance.mjs';
+import { loadRidesFor } from '../../src/simulation/rides.js';
 import { courseWorld } from '../../src/shared/worlds.js';
 import { parseCliArguments } from './arguments.mjs';
 import { runConfig } from './config-report.mjs';
@@ -18,13 +19,16 @@ function finish({ code, lines }) {
   process.exitCode = code;
 }
 
-function main(argv) {
+async function main(argv) {
   // `config` takes its own options, so it bypasses the course-oriented argument parser.
   if (argv[0] === 'config') return finish(runConfig(argv.slice(1)));
   // `checks` takes its own options (--since, --json) and paths, so it bypasses the course-oriented argument parser.
   if (argv[0] === 'checks') return finish(runChecks(argv.slice(1)));
   // `lint` reports on the level-design principles; it takes map indices and its own options.
-  if (argv[0] === 'lint') return finish(runLint(argv.slice(1)));
+  if (argv[0] === 'lint') {
+    await loadRidesFor(...createCourseData().definitions); // lint replays recorded routes
+    return finish(runLint(argv.slice(1)));
+  }
   const { command, args, courseFile, routesFile, world } = parseCliArguments(argv);
   if (!['list', 'validate', 'shot', 'solve', 'arena', 'check', 'rank', 'export'].includes(command)) {
     return finish({ code: command ? 1 : 0, lines: command ? [`Unknown command: ${command}`, ...USAGE] : USAGE });
@@ -43,6 +47,8 @@ function main(argv) {
   if (command === 'check') return finish(runCheck(courseFile === undefined ? { ...createCourseData(), parRoutes: readRoutes(routesFile) } : { document, parRoutes: readRoutes(routesFile) }));
 
   const courses = toSimulationCourses(document);
+  // Rapier loads only when the chosen map has rides (#448); a bad map index is reported by the command itself.
+  if (courses[Number(args[0])]) await loadRidesFor(courses[Number(args[0])]);
   if (command === 'shot') return finish(runShot(courses, ...args));
   // Without --world, solve a course at its own world's gravity (Gaia unless its data names another world).
   const ownWorld = courseWorld(document.courses[Number(args[0])]);
@@ -55,5 +61,5 @@ function main(argv) {
   }
   finish(output);
 }
-try { main(process.argv.slice(2)); }
+try { await main(process.argv.slice(2)); }
 catch (error) { finish({ code: 1, lines: [`ERROR: ${error.message}`] }); }
