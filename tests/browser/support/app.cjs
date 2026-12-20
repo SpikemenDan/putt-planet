@@ -108,10 +108,17 @@ async function openApp(page, name) {
       await p.button('Join').click();
       await p.enter();
     },
-    /** Waits for the lobby (or a party already past it: voting or play). */
+    /**
+     * Waits for the lobby (or a party already past it: voting or play). A player joining a round in progress goes straight to the
+     * game, which appears only once the round is set up; on a slow CI browser that alone can take longer than the 15 s an
+     * expectation allows. The loading screen covers that wait, so it counts as progress here; it must still close within
+     * `loaded()`'s 60 s and leave one of those screens showing.
+     */
     async enter() {
-      await explained(log, name + ' join', () => expect(page.locator('[data-ui=room-lobby], [data-ui=map-select], [data-ui=game]').locator('visible=true').first()).toBeVisible());
+      const entered = '[data-ui=room-lobby], [data-ui=map-select], [data-ui=game]';
+      await explained(log, name + ' join', () => expect(page.locator(entered + ', [data-ui=loading]').locator('visible=true').first()).toBeVisible());
       await p.loaded();
+      await explained(log, name + ' join', () => expect(page.locator(entered).locator('visible=true').first()).toBeVisible());
     },
     /**
      * A named party (`label`, any text a spec chooses): the first player to ask creates it and later players join it by

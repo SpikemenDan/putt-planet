@@ -40,6 +40,8 @@ test('putt practice: the picker starts a putt, completion replays it, the bar st
 });
 
 test('course practice: a real two-minute timeout scores par + penalty and the map still finishes', async ({ page }) => {
+  // A whole map plus the skipped hole timer takes about 2.7 minutes on CI's WebKit; a slow runner can need twice that.
+  test.setTimeout(600_000);
   const ana = await openApp(page, 'Ana');
   await ana.solo('practice');
   await expect(ana.ui('map-select').locator('p').first()).toHaveText('Practice · pick any map to start. No voting, no opponents.');
