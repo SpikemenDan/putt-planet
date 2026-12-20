@@ -4,12 +4,16 @@ import * as THREE from 'three';
 import { createApp } from './app.js';
 import { createDisplayTuner } from '../devtools/display-tuner.js';
 import { createWorldPreview } from '../devtools/world-preview.js';
+import { createErrorLog } from '../devtools/error-log.js';
+import { createPausableClock } from '../devtools/pausable-clock.js';
 import { createRideRoute } from '../devtools/ride-route.js';
 import { TUNING_STARTUP } from '../shared/tuning.js';
 
 // Optional loopback service origin for development; normal hosting uses same-origin WSS.
 // Development builds (vite dev only; the flag is false in production builds) get a live, tunable DISPLAY and a panel.
 const devStorage = () => { try { return window.sessionStorage; } catch { return null; } };
+const errorLog = import.meta.env.DEV ? createErrorLog(window) : null;
+const devClock = import.meta.env.DEV ? createPausableClock(window) : null; // lets the developer chat (F1) hold a solo round
 const tuner = import.meta.env.DEV ? createDisplayTuner({ storage: devStorage() }) : null;
 // ?world: VIS-W gravity playtest box; without it no preview exists, so stored preview state can never apply unseen. Solo rooms only.
 const worldPreview = import.meta.env.DEV && new URLSearchParams(window.location.search).has('world') ? createWorldPreview({ storage: devStorage() }) : null;
@@ -17,10 +21,14 @@ const worldPreview = import.meta.env.DEV && new URLSearchParams(window.location.
 const devCourses = import.meta.env.DEV && new URLSearchParams(window.location.search).has('rides') ? createRideRoute() : null;
 const app = createApp({ root: document.getElementById('root'), THREE,
   serverEndpoint: window.__PP_ROOM_ENDPOINT,
-  ...(tuner ? { display: tuner.display, soloHazards: true, worldPreview, devCourses, devTuningActive: TUNING_STARTUP.overridden } : {}), // development only: lets the preview try weather without a second player
+  ...(tuner ? { appClock: devClock, display: tuner.display, soloHazards: true, worldPreview, devCourses, devTuningActive: TUNING_STARTUP.overridden } : {}), // development only: lets the preview try weather without a second player
 });
 if (tuner) {
   window.__ppTuner = tuner;
+  // F1: a screenshot and a note into .devnotes/, for the /devnotes command (docs/DEVNOTES.md).
+  import('../devtools/dev-chat.js').then(({ mountDevChat }) => mountDevChat(document, app, { clock: devClock, errors: errorLog,
+    overrides: () => ({ display: tuner.overrides, gameplayTuning: !!TUNING_STARTUP.overridden, worldGravity: worldPreview?.active ? worldPreview.gravity : null }),
+  })).catch(error => console.error('Dev tool failed to load (developer chat)', error));
   if (['map', 'rides'].some(key => new URLSearchParams(window.location.search).has(key))) setTimeout(() => { // ?map or ?rides: straight to the level select, through the real solo flow; ?map=ares or ?map=luna lands on that planet
     const press = text => [...document.querySelectorAll('button')].find(b => b.textContent === text)?.click();
     const step = (k, fn) => setTimeout(fn, 60 * k); // Solo opens its lobby (owner, 2026-11-18): the planet, then Play Solo

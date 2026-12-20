@@ -133,6 +133,7 @@ export const RULES = [
   { test: f => f === 'wrangler.jsonc' || f.startsWith('services/') || f === 'scripts/prepare-cloudflare-preview.mjs', scripts: ['test:rooms:local'], reason: 'Worker and room runtime configuration' },
   { test: f => f === 'playwright.config.cjs' || f.startsWith('tests/browser/'), scripts: ['test:browser'], reason: 'real-browser suite configuration' },
   { test: f => f.startsWith('tools/overnight/'), scripts: ['test:overnight'], reason: 'overnight tooling (the CLI entry is not imported by its tests)' },
+  { test: f => f.startsWith('tools/devnotes/'), scripts: ['test:contracts'], reason: 'developer notes tooling (the CLI entry is not imported by its tests)' },
   { test: f => f === 'tools/gaia/import-azgaar.mjs', scripts: ['test:ui'], reason: 'run by hand; writes src/shared/gaia-reference.js, which the map tests read' },
   { test: f => /^src\/ui\/fonts\/.*\.(?:otf|ttf|woff2?)$/.test(f), scripts: ['build'], reason: 'font file, reached only through a stylesheet' },
   { test: f => /^src\/render\/textures\/.*\.webp$/.test(f), scripts: ['build'], note: 'painted planet map: check the globes in the dev preview', reason: 'image asset, reached only through new URL() in src/render/planet-maps.js' },

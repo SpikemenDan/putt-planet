@@ -56,7 +56,7 @@ npm ci
 npm run dev
 ```
 
-Vite prints the local URL (normally `http://127.0.0.1:5173/`). The app is served at the root path, and `dev` and `preview` open it. In `npm run dev` a "Display tuning" panel (development only, [docs/DISPLAY.md](docs/DISPLAY.md)) adjusts presentation settings live. Use solo mode to develop without any online service.
+Vite prints the local URL (normally `http://127.0.0.1:5173/`). The app is served at the root path, and `dev` and `preview` open it. In `npm run dev` a "Display tuning" panel (development only, [docs/DISPLAY.md](docs/DISPLAY.md)) adjusts presentation settings live, and F1 saves a screenshot with a note for Claude Code to fix ([docs/DEVNOTES.md](docs/DEVNOTES.md)). Use solo mode to develop without any online service.
 
 ## Commands
 

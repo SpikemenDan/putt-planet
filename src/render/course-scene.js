@@ -1,5 +1,6 @@
 import { buildCourseMechanics } from './course-mechanics.js';
 import { createPongCupRack } from './pong-cups.js';
+import { createTornadoFunnel } from './tornado-funnel.js';
 /**
  * Builds the Three.js scene graph for one course putt.
  *
@@ -498,13 +499,21 @@ export function buildCourseScene({ library, course, puttIndex = 0, environment =
     g.add(tree);
   }
   for (const v of hl.tornado) {
-    const funnel = new THREE.Mesh(new THREE.CylinderGeometry(v[2] * 0.6, 10, 150, 40, 16, true), library.vortex());
-    funnel.position.set(...at(v[0], v[1], 75)); g.add(funnel);
+    // Toon: the white ribbon funnel (tornado-funnel.js, read live from DISPLAY tornado.*). The legacy style keeps the old glowing cone for parity checks.
+    // Either way its geometry and materials are released by dispose()'s traversal.
+    let funnel = null;
+    if (toon) {
+      funnel = createTornadoFunnel(THREE, { height: 150, bottom: 10, top: v[2] * 0.6, spin: Math.sign(v[3]) || 1 });
+      funnel.root.position.set(...at(v[0], v[1], 0)); g.add(funnel.root);
+    } else {
+      const cone = new THREE.Mesh(new THREE.CylinderGeometry(v[2] * 0.6, 10, 150, 40, 16, true), library.vortex());
+      cone.position.set(...at(v[0], v[1], 75)); g.add(cone);
+    }
     const count = 180, geometry = new THREE.BufferGeometry();
     geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3), 3));
     const particles = new THREE.Points(geometry, library.vortexParticles());
     particles.frustumCulled = false; g.add(particles);
-    vortices.push({ vortex: v, mesh: funnel, particles, count });
+    vortices.push({ vortex: v, funnel, particles, count });
   }
   for (const h of hl.movers) {
     const mesh = box(THREE, h[2], WALL_HEIGHT, h[3], library.hazard(), at(h[0] + h[2] / 2, h[1] + h[3] / 2, surfaceHeight(hl, h[0], h[1]) + WALL_HEIGHT / 2), true);

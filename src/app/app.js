@@ -51,12 +51,13 @@ export const DEV_COURSES_PARTY_REFUSAL = 'Development courses are on (?rides). P
  * @param {typeof DISPLAY} [options.display] Presentation settings; development builds pass a live, tunable object
  * @param {number} [options.soloBoardingMs] Solo's boarding countdown after Play Solo (tests shorten it); 5 s by default
  * @param {(options: object) => object} [options.createTransport] Online transport seam (tests use the in-memory hub)
+ * @param {object|null} [options.appClock] Development only (src/devtools/pausable-clock.js): a clock the developer chat can pause
  * @param {{active: boolean, gravity: number}|null} [options.worldPreview] Development only (src/devtools/world-preview.js): world gravity used in solo rooms; parties always use Gaia's shipped gravity
  * @param {{data: object, courses: object[]}|null} [options.devCourses] Development only (src/devtools/ride-route.js): course data and matching document courses played instead of the shipped ones; solo rooms only
  * @param {() => Promise<object>} [options.importRapier] Ride physics loader seam (tests)
  */
-export function createApp({ devTuningActive = false, worldPreview = null, devCourses = null, importRapier, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter({ display }), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
-  const clock = { now: () => win.performance.now(), setTimeout: (f, d) => win.setTimeout(f, d), clearTimeout: id => win.clearTimeout(id) };
+export function createApp({ appClock = null, devTuningActive = false, worldPreview = null, devCourses = null, importRapier, soloHazards = false, soloBoardingMs, root, THREE, window: win = root.ownerDocument.defaultView, random = Math.random, createWebGLRenderer, createAudio = () => createAudioAdapter({ display }), createTransport, serverEndpoint, WebSocket = win.WebSocket, display = DISPLAY }) {
+  const clock = appClock ?? { now: () => win.performance.now(), setTimeout: (f, d) => win.setTimeout(f, d), clearTimeout: id => win.clearTimeout(id) };
   const data = devCourses?.data ?? createCourseData();
   const courses = createCourseInfo(data);
   const store = createUiStore({ courses, clock });
@@ -198,7 +199,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
 
   function onPresence(map) {
     presence = map;
-    const t = win.performance.now();
+    const t = clock.now();
     for (const [id, p] of Object.entries(map)) smooth.push(id, t, p);
     smooth.retain(Object.keys(map));
     const s = room?.snapshot;
@@ -273,7 +274,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
     if (worldPreview?.active && previewGravity === null) toast('World gravity preview is off in party rooms: everyone plays Gaia gravity.');
     putt = createPutt({
       definition, rule: data.rules[s.mapIndex].putts[s.puttIndex], puttIndex: s.puttIndex, id: room.localId, name: s.players[room.localId]?.name || 'Player',
-      playing, timed: s.mode !== GameModes.PUTT_PRACTICE, roundStartTime: s.roundStartTime, limitSeconds: s.roundLimitSeconds, roomNow: () => room.now(), random, now: () => win.performance.now(),
+      playing, timed: s.mode !== GameModes.PUTT_PRACTICE, roundStartTime: s.roundStartTime, limitSeconds: s.roundLimitSeconds, roomNow: () => room.now(), random, now: () => clock.now(),
       inventory: reloadRecovery ? [] : startingInventory(puttPolicy, carriedInventory), powerups: puttPolicy,
       gravity: previewGravity ?? worldGravity(courseWorld(definition), ruleTuning), shotPower: ruleTuning.shotPower, // each map's planet sets its gravity (VIS-M4), scaled by the room's Custom rules (VIS-U)
     });
@@ -289,7 +290,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
       view.setCourse(definition, s.puttIndex);
       if (s.puttIndex > 0 && s.mode !== GameModes.PUTT_PRACTICE && previous && previous.mapIndex === s.mapIndex && definition.putts) {
         const reducedMotion = isReducedMotion(win);
-        view.startPuttTransition({ previousHole: definition.putts[s.puttIndex - 1].hole, nextTee: definition.putts[s.puttIndex].tee, now: win.performance.now(), reducedMotion });
+        view.startPuttTransition({ previousHole: definition.putts[s.puttIndex - 1].hole, nextTee: definition.putts[s.puttIndex].tee, now: clock.now(), reducedMotion });
         audio.handleEvent({ type: 'putt_change' });
       }
     }
@@ -302,7 +303,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
   // ---------------------------------------------------------------- presence and remote players
   function publish(force) {
     if (!room || !putt) return;
-    const now = win.performance.now();
+    const now = clock.now();
     if (!force && now - lastPresence < PRESENCE_INTERVAL_MS) return;
     lastPresence = now;
     const p = putt.player;
@@ -393,7 +394,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
     const sent = room.deploy(kind, point.x, point.y);
     if (!sent) return; // refused (it changed since the hologram last showed green): the item is simply kept
     if (room.isHost && !room.serverOwned) acceptPlacement(kind); // the peer-to-peer host applied it synchronously; a server room answers in its next snapshot
-    else awaiting = { kind, known, deadline: win.performance.now() + AWAIT_MS };
+    else awaiting = { kind, known, deadline: clock.now() + AWAIT_MS };
   }
   function checkAwaiting(now) {
     if (!awaiting) return;
@@ -426,7 +427,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
     if (!room.serverOwned && room.isHost) {
       const record = room.globalHazards.find(h => h.owner === room.localId && h.kind === activation.kind && !known.has(h.id));
       if (record) acceptGlobalHazard(record.kind);
-    } else hazardAwaiting = { kind: activation.kind, known, deadline: win.performance.now() + AWAIT_MS };
+    } else hazardAwaiting = { kind: activation.kind, known, deadline: clock.now() + AWAIT_MS };
   }
 
   function acceptGlobalHazard(kind) {
@@ -450,6 +451,8 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
   function frame(t) {
     frameId = null;
     if (disposed) return;
+    if (clock.paused) { frameId = win.requestAnimationFrame(frame); return; } // development only: the developer chat holds a solo round
+    if (clock.frameTime) t = clock.frameTime(t);
     const dt = Math.min(0.05, Math.max(0, (t - lastFrame) / 1000));
     lastFrame = t;
     const screens = store.getSnapshot().screens;
@@ -542,7 +545,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
         if (!putt || !room?.connected) break;
         setLocal({ hazardPrompt: null });
         stopPlacing(); stopTargeting();
-        const out = putt.useItem(command.index, win.performance.now());
+        const out = putt.useItem(command.index, clock.now());
         if (out.placement) startPlacing(out.placement.kind);
         if (out.globalHazard?.kind === 'lightning') setLocal({ hazardPrompt: out.globalHazard }); // pick an opponent
         else if (out.globalHazard?.kind === 'rain' || out.globalHazard?.kind === 'snow') activateGlobalHazard({ kind: out.globalHazard.kind });
@@ -702,7 +705,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
     unbindPlacement = () => { canvas.removeEventListener('pointerdown', onPlacementDown, true); canvas.removeEventListener('pointermove', onPlacementMove, true); win.removeEventListener('keydown', onPlacementKey, true); };
     unsubscribeInputAim = input.subscribeAim((charging, charge) => { for (const l of [...aimListeners]) l(charging, charge); });
     if (putt && room?.snapshot) { view.setCourse(data.definitions[room.snapshot.mapIndex], putt.puttIndex); input.setAimAngle(putt.aimAngle()); }
-    lastFrame = win.performance.now();
+    lastFrame = clock.now();
     frameId = win.requestAnimationFrame(frame);
   }
 
@@ -720,6 +723,7 @@ export function createApp({ devTuningActive = false, worldPreview = null, devCou
 
   return {
     store,
+    courses,
     get room() { return room; },
     get putt() { return putt; },
     /** Development preview only (src/devtools/powerup-catalog.js): puts a power-up in the local inventory. Returns whether it fit. */
