@@ -7,6 +7,9 @@ coverage/
 playwright-report/
 test-results/
 *.log
+
+# F1 developer notes (docs/DEVNOTES.md); local only
+.devnotes/
 .env
 .env.*
 !.env.example
