@@ -4,6 +4,7 @@ import {TUNING,TUNING_FIELDS,createTuning} from '../shared/tuning.js';
 import {DISPLAY,DISPLAY_FIELDS,createDisplay} from '../shared/display.js';
 import {unitsOf} from '../shared/config-meta.js';
 import {SimulationEngine} from '../simulation/engine.js';
+import {loadRidesFor} from '../simulation/rides.js';
 import {createGameRenderer,createGameView} from '../render/index.js';
 import {createInputAdapter} from '../input/adapter.js';
 
@@ -14,6 +15,7 @@ const mapping=Object.fromEntries(mappingKeys.map(k=>[k,TUNING.aim[k]]));
 const launchSettings={shotPower:TUNING.shotPower};
 const display=structuredClone(DISPLAY);
 const course={name:'Aim chamber',tee:[120,200],hole:[650,200],tiles:[[0,0,800,400]],w:[[0,0,800,8],[0,392,800,8],[0,0,8,400],[792,0,8,400]],q:[],pl:[],rp:[],pd:[],tp:[],pit:[],sand:[],ice:[],slime:[],fan:[],tornado:[],movers:[]};
+await loadRidesFor(course); // loads nothing unless the chamber gains a ride (#448)
 const renderer=createGameRenderer({THREE,canvas,display});
 const view=createGameView({renderer});view.setCourse(course,0);
 let engine,player,accumulator=0,last=performance.now(),disposed=false,raf;

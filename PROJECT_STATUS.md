@@ -24,7 +24,7 @@ The product vision (MODERNIZATION_PLAN.md) is only partly built. Putt Pong (GM2a
 ## Confirmed owner decisions
 
 - Private friend rooms, desktop browsers, normal hosted build; no offline single file or native packaging.
-- Prefer established libraries; keep the custom physics. Rapier is deferred after evaluation.
+- Prefer established libraries; keep the custom physics. Rapier is used only inside rides (#448), and no shipped map has one yet.
 - Server-owned rooms on Cloudflare Workers and SQLite Durable Objects over WebSockets. Defaults: immediate controller succession, 30-second reconnect grace, 15-minute empty-room retention. N3 TURN is closed as superseded; PeerJS and ICE are no longer used.
 - Original comic art direction: smooth flat colour, ink outlines, no scenery clutter. Ambient weather on Frost Hollow and Cyclone Ring is visual only.
 - Course direction: per-putt walled islands with designed gaps, true portal pairs, stronger fans, 3D courses and more complicated level design. Every putt must be possible in par (2 to 6); hole-in-one guarantees are removed; physics should be more forgiving.

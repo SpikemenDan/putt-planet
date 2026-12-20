@@ -22,6 +22,7 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
   const appModule = await import(moduleUrl);
   const { createApp } = appModule;
   const { act } = (await import('react')).default;
+  let rapierLoads = 0; // every client counts requests for the ride physics; only a map with rides may make one
   const THREE = await import('three');
   const { MemoryRoomHub } = await import('../src/network/index.js');
 
@@ -45,7 +46,7 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       for (const [k, v] of Object.entries(storage)) win.w.sessionStorage.setItem(k, v); // a reloaded tab keeps its sessionStorage
       const audio = createAudioRecorder();
       let app;
-      await act(async () => { app = createApp({ root: win.w.document.getElementById('root'), THREE, window: win.w, random, soloBoardingMs: 30, createWebGLRenderer, createAudio: () => audio, createTransport: memoryTransport ? options => hub.create(options) : undefined, ...appOptions }); });
+      await act(async () => { app = createApp({ root: win.w.document.getElementById('root'), THREE, window: win.w, random, soloBoardingMs: 30, createWebGLRenderer, createAudio: () => audio, importRapier: () => { rapierLoads++; return import('@dimforge/rapier3d-compat'); }, createTransport: memoryTransport ? options => hub.create(options) : undefined, ...appOptions }); });
       await settle();
       const doc = win.w.document;
       const shown = el => !!el && !el.closest('[hidden]');
@@ -884,6 +885,63 @@ async function scenario(name, fn) { await fn(); passed++; console.log('PASS ' + 
       if (res.toasts.length) autoResetToast = res.toasts[0];
     }
     assert.match(autoResetToast, /Splash! Back to your last spot/);
+  });
+
+  await scenario('ride physics (#448): no map without rides loads it; a ride map waits for it, explains a failure, retries and plays', async () => {
+    assert.equal(rapierLoads, 0, 'every earlier scenario played maps without rides and never asked for Rapier');
+    const { createRideRoute } = await import('../src/devtools/ride-route.js');
+    const W = world();
+    const loads = [];
+    const errors = [];
+    const importRapier = () => new Promise((resolve, reject) => { loads.push({ resolve, reject }); });
+    const ana = await W.client('Ana', { appOptions: { devCourses: createRideRoute(), importRapier } });
+    ana.win.w.console.error = (...args) => errors.push(args);
+    await act(async () => { ana.app.dispatch({ type: 'create-party', name: 'Ana' }); });
+    assert.match(ana.win.alerts[0] ?? '', /Development courses are on/, 'party rooms are refused: friends would have other courses');
+    assert.equal(ana.app.room, null);
+
+    const notice = () => (ana.shown('[data-ui=rides-notice]') ? ana.text('[data-ui=rides-notice]') : '');
+    await ana.solo('practice');
+    assert.equal(loads.length, 0, 'choosing a map loads nothing');
+    await act(async () => { ana.app.dispatch({ type: 'session', event: { type: 'CAST_VOTE', mapIndex: 0 } }); });
+    await W.run(200);
+    assert.equal(loads.length, 1, 'loading starts during the countdown');
+    await W.until(() => ana.shown('[data-ui=game]') && ana.putt, 10000, 'the loop putt');
+    await W.run(1000);
+
+    // Slow: the tee says why, and a shot is refused without costing a stroke
+    assert.match(notice(), /Loading the ride physics/);
+    await ana.shoot(0, 0.9);
+    await W.run(500);
+    assert.deepEqual([ana.putt.player.strokes, ana.putt.player.moving], [0, false]);
+
+    // Failed: an explanation and a button, and the ball still waits
+    await act(async () => { loads[0].reject(new Error('offline')); });
+    await W.run(200);
+    assert.match(notice(), /could not load/);
+    assert.equal(errors.length, 1, 'the cause goes to the console');
+    await ana.shoot(0, 0.9);
+    assert.equal(ana.putt.player.strokes, 0);
+    assert.equal(loads.length, 1, 'it does not retry by itself in a loop');
+
+    // Try again: it loads, the notice leaves and the loop plays through to the cup
+    await ana.click('Try again');
+    assert.equal(loads.length, 2);
+    assert.match(notice(), /Loading the ride physics/);
+    await act(async () => { loads[1].resolve(await import('@dimforge/rapier3d-compat')); await new Promise(r => setTimeout(r, 0)); });
+    await act(async () => { while (ana.putt.waitingForRides) await new Promise(r => setTimeout(r, 10)); });
+    await W.run(200);
+    assert.equal(notice(), '');
+    await ana.shoot(0, 0.9);
+    await W.until(() => ana.putt?.puttIndex === 1, 20000, 'the loop sinks and the half-pipe putt starts');
+    assert.equal(ana.snapshot.players[ana.app.room.localId].scores[0].score, 1);
+    assert.equal(notice(), '');
+    await W.until(() => ana.ready(), 10000, 'the half-pipe tee');
+    await ana.shoot(0, 0.8);
+    await W.until(() => ana.putt?.puttIndex === 2, 20000, 'the half-pipe sinks and the next putt starts');
+    assert.equal(ana.snapshot.players[ana.app.room.localId].scores[1].score, 1);
+    assert.equal(loads.length, 2, 'once loaded it is never loaded again');
+    await ana.dispose();
   });
 
   console.log(`App: ${passed} scenarios passed (jsdom clients with stub WebGL/audio and the in-memory transport; real-browser evidence is separate).`);

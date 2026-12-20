@@ -183,7 +183,7 @@ export const DEFAULT_TUNING = {
     fullPullPx: 380, canvasPullFraction: 0.18, dragRadiansPerPx: 0.006, keyStep: 0.06,
     guideMinCharge: 0.015, shotMinCharge: 0.025,
   },
-  // Rapier rides (#448 spike): the defaults copy today's turf roll so speed carries across the handoff. Not yet owner-accepted.
+  // Rapier rides (#448 spike): the defaults copy today's turf roll so speed carries across the handoff. Owner-accepted ("today's roll"), 2026-12-03.
   rides: { friction: 0.5, restitution: 0.25, rollingDrag: 15, linearDamping: 0.5, angularDamping: 0 },
   scoring: { missedHolePenalty: 2 },
   // Owner, 2026-11-11, accepted after playtest 2026-11-12: Gaia 700 (gravity above), Ares 490, Luna 315 (1.0, 0.7, 0.45).

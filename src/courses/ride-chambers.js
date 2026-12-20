@@ -11,6 +11,12 @@
 const LOOP = { id: 'loop-1', kind: 'loop', at: [200, 200, 0], heading: 0, radius: 40, width: 12, lead: 60, offset: 32, color: 0xff7a3d };
 const HALFPIPE = { id: 'halfpipe-1', kind: 'halfpipe', at: [220, 170, 0], heading: 0, radius: 100, width: 24, lead: 40, wallAngle: 100, color: 0x3db8ff };
 
+/** The chambers as one course-document record (src/courses/document.js), for tools and the development route. */
+export function rideChamberRecord(index, starter = false) {
+  const { id, name, desc, tee, hole, par, penalty, cup, cupRadius, limit, putts, ...geometry } = createRideChamberCourse();
+  return { id, name, description: desc, index, starter, geometry, putts };
+}
+
 const empty = () => ({ sand: [], ice: [], slime: [], pit: [], q: [], pl: [], rp: [], pd: [], tp: [], fan: [], tornado: [], movers: [] });
 
 export function createRideChamberCourse() {
