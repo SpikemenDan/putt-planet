@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 /** Export an ordinary validated course document with development chambers appended. */
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createCourseDocument, validateCourseDocument } from '../../src/courses/document.js';
 import { createMechanicChambers } from '../../src/courses/mechanic-chambers.js';
 export function createMechanicChamberDocument() {
@@ -13,4 +15,4 @@ export function createMechanicChamberDocument() {
   if(!checked.valid)throw new Error(checked.errors.join('\n'));
   return document;
 }
-if(process.argv[1] && import.meta.url === new URL(process.argv[1],'file:').href) console.log(JSON.stringify(createMechanicChamberDocument(),null,2));
+if(process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) console.log(JSON.stringify(createMechanicChamberDocument(),null,2));

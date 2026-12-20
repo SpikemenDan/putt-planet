@@ -13,11 +13,14 @@ const validLimit = limit => Number.isFinite(limit) && limit >= MIN_TIMEOUT_SECON
 /** Pure positional checks shared by legacy migration and normalized documents. */
 export function validatePuttPositions(geometry, putt) {
   const errors = [];
+  // A putt may bring its own geometry, which replaces the map's (resolvePuttCourse in src/simulation/engine.js).
+  const tiles = putt?.tiles ?? geometry?.tiles;
+  const pit = putt?.pit ?? geometry?.pit;
   for (const field of ['tee', 'hole']) {
     const p = putt?.[field];
     if (!point(p)) { errors.push(`invalid ${field}`); continue; }
-    if (!Array.isArray(geometry?.tiles) || !geometry.tiles.some(rect => contains(rect, p))
-      || (Array.isArray(geometry.pit) && geometry.pit.some(rect => contains(rect, p)))) errors.push(`${field} is outside playable ground`);
+    if (!Array.isArray(tiles) || !tiles.some(rect => contains(rect, p))
+      || (Array.isArray(pit) && pit.some(rect => contains(rect, p)))) errors.push(`${field} is outside playable ground`);
   }
   return errors;
 }

@@ -11,6 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { createCourseDocument, toSimulationCourses } from '../../src/courses/index.js';
+import { loadRidesFor } from '../../src/simulation/rides.js';
 import { TUNING } from '../../src/shared/tuning.js';
 import { courseWorld } from '../../src/shared/worlds.js';
 import { solvePar, PAR_SOLVER_CONFIG } from './par-solver.mjs';
@@ -22,7 +23,8 @@ const root = path.resolve(path.dirname(here), '../..');
 if (!isMainThread) {
   const document = createCourseDocument();
   const courses = toSimulationCourses(document);
-  parentPort.on('message', ({ map, putt, full }) => {
+  parentPort.on('message', async ({ map, putt, full }) => {
+    await loadRidesFor(courses[map]); // Rapier only for a map with rides (#448)
     const started = Date.now();
     // Each course is solved at its own world's gravity (Gaia unless the course data names another world).
     const result = solvePar(courses[map], putt, { full, gravity: courseGravity(document.courses[map]) });

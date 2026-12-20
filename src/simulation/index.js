@@ -5,3 +5,4 @@
 
 export * from './physics.js';
 export * from './engine.js';
+export { courseHasRides, initRides, loadRidesFor, ridesReady } from './rides.js';
