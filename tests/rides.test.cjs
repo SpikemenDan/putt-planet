@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
   const { SimulationEventTypes } = await import('../src/shared/simulation.js');
   const { solvePar } = await import('../tools/cli/par-solver.mjs');
   const THREE = await import('three');
-  const { buildCourseScene, createMaterialLibrary } = await import('../src/render/index.js');
+  const { buildCourseScene, createMaterialLibrary, createWorldTransform } = await import('../src/render/index.js');
   const { JSDOM } = require('jsdom');
 
   const course = createRideChamberCourse();
@@ -104,6 +104,23 @@ const assert = require('node:assert/strict');
     let found = null;
     scene.group.traverse(obj => { if (obj.isMesh && obj.userData?.ride) found = obj.userData.ride; });
     assert.equal(found, course.putts[index].rides[0].id, `putt ${index + 1} scene contains its ride mesh`);
+    // The drawn shell is one closed solid facing outwards, and its bed passes through the points the ball rides on.
+    const ride = course.putts[index].rides[0];
+    let shell = null;
+    scene.group.traverse(obj => { if (obj.userData?.ride) shell = obj; });
+    const pos = shell.geometry.attributes.position, idx = shell.geometry.index, edges = new Map();
+    let volume = 0;
+    const v = i => new THREE.Vector3().fromBufferAttribute(pos, i);
+    for (let k = 0; k < idx.count; k += 3) {
+      const t = [idx.getX(k), idx.getX(k + 1), idx.getX(k + 2)];
+      volume += v(t[0]).dot(v(t[1]).cross(v(t[2]))) / 6;
+      for (let e = 0; e < 3; e++) { const key = t[e] + ">" + t[(e + 1) % 3]; edges.set(key, (edges.get(key) || 0) + 1); }
+    }
+    assert.ok([...edges].every(([key, count]) => count === 1 && edges.get(key.split(">").reverse().join(">")) === 1), `putt ${index + 1}: the ride shell is closed with consistent faces`);
+    assert.ok(volume > 0, `putt ${index + 1}: the ride shell faces outwards`);
+    const drawn = new Set(Array.from({ length: pos.count }, (_, i) => v(i).toArray().map(n => n.toFixed(1)).join()));
+    const ridden = rides.rideGeometry(ride).positions, transform = createWorldTransform([0, 0]);
+    for (let i = 7; i < ridden.length / 3; i += 15) assert.ok(drawn.has(transform.local(ridden[i * 3], ridden[i * 3 + 1], ridden[i * 3 + 2]).map(n => n.toFixed(1)).join()), `putt ${index + 1}: bed point ${i} is drawn where the ball rides`);
     scene.dispose();
   }
   library.dispose();
