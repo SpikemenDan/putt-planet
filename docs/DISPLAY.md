@@ -109,7 +109,7 @@ The Ares and Luna atmosphere (VIS-E #166) at the `environment.*` defaults above 
 
 The atlas and level select look (painted Gaia map, course flags, arced flights, region title card, card animations) at the `atlas.*` defaults above was tried in the local preview and approved by the owner on 2026-11-26 ("Looks good").
 
-The ribbon tornado look at the `tornado.*` defaults above (2026-12-05, from an owner reference picture of a white streaky funnel) is awaiting the owner's preview review.
+The ribbon tornado look at the `tornado.*` defaults above (2026-12-05, from an owner reference picture of a white streaky funnel) was accepted by the owner in the local preview on 2026-12-19.
 
 The traceability view (units, live notes, readers, the differences list and the read-only simulation section) was tried in the local preview and approved by the owner on 2026-11-03.
 
