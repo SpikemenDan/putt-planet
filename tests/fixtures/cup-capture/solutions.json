@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "generatedAt": "2026-12-19T23:19:42.604Z",
+  "generatedAt": "2026-12-20T01:23:20.810Z",
   "simulationSha256": "3444850bcdd0ff0c1c4bcea5edaa7dc2e238ecb2a6e36acaf586e6e69ec0d02f",
   "configuration": {
     "version": 1,
@@ -49,7 +49,7 @@
         "deg": 37,
         "power": 1
       },
-      "elapsedMs": 4537.366300000001,
+      "elapsedMs": 1747.9197,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -92,7 +92,7 @@
         "deg": 0,
         "power": 0.5
       },
-      "elapsedMs": 54.79359999999997,
+      "elapsedMs": 19.372299999999996,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -132,7 +132,7 @@
         "deg": 23.5,
         "power": 0.5
       },
-      "elapsedMs": 26761.060100000002,
+      "elapsedMs": 10964.2428,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -173,7 +173,7 @@
       "hits": 0,
       "best": null,
       "nominal": null,
-      "elapsedMs": 606211.4896000001,
+      "elapsedMs": 43266.592399999994,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -217,7 +217,7 @@
         "deg": 142.5,
         "power": 0.9
       },
-      "elapsedMs": 199768.0512,
+      "elapsedMs": 46774.05500000001,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -258,7 +258,7 @@
       "hits": 0,
       "best": null,
       "nominal": null,
-      "elapsedMs": 112507.87509999995,
+      "elapsedMs": 71270.27759999999,
       "provenance": {
         "version": 2,
         "courseId": "switchback-garden",
@@ -305,7 +305,7 @@
         "deg": 22.5,
         "power": 1
       },
-      "elapsedMs": 7358.8760000000475,
+      "elapsedMs": 1944.98020000002,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -342,7 +342,7 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 3016.4605000000447,
+      "elapsedMs": 1130.420999999973,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -379,7 +379,7 @@
         "deg": 0,
         "power": 0.35
       },
-      "elapsedMs": 20.042900000000373,
+      "elapsedMs": 7.771999999997206,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -416,7 +416,7 @@
         "deg": 39.5,
         "power": 0.95
       },
-      "elapsedMs": 12087.495400000014,
+      "elapsedMs": 2036.774400000024,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -453,7 +453,7 @@
         "deg": 14,
         "power": 0.9
       },
-      "elapsedMs": 4102.614300000016,
+      "elapsedMs": 460.2889000000141,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -490,7 +490,7 @@
         "deg": 25.5,
         "power": 0.6
       },
-      "elapsedMs": 7233.334099999978,
+      "elapsedMs": 909.6112999999896,
       "provenance": {
         "version": 2,
         "courseId": "dune-serpent",
@@ -527,7 +527,7 @@
         "deg": 19,
         "power": 0.65
       },
-      "elapsedMs": 4569599.166300001,
+      "elapsedMs": 6123.375599999999,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -564,7 +564,7 @@
         "deg": 15,
         "power": 0.75
       },
-      "elapsedMs": 33540.83479999937,
+      "elapsedMs": 4350.507799999992,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -601,7 +601,7 @@
         "deg": 8,
         "power": 1
       },
-      "elapsedMs": 5832.293300000019,
+      "elapsedMs": 2186.8067000000156,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -638,7 +638,7 @@
         "deg": 30.5,
         "power": 0.95
       },
-      "elapsedMs": 18338.198800000362,
+      "elapsedMs": 8422.99370000002,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -675,7 +675,7 @@
         "deg": 15.5,
         "power": 0.65
       },
-      "elapsedMs": 6792.984600000083,
+      "elapsedMs": 13775.623800000001,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -712,7 +712,7 @@
         "deg": 33.5,
         "power": 0.75
       },
-      "elapsedMs": 28694.169200000353,
+      "elapsedMs": 9505.352299999999,
       "provenance": {
         "version": 2,
         "courseId": "frost-hollow",
@@ -749,7 +749,7 @@
         "deg": 15.5,
         "power": 0.75
       },
-      "elapsedMs": 20021.286400000565,
+      "elapsedMs": 2906.690899999987,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -786,7 +786,7 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 152.274299999699,
+      "elapsedMs": 81.39089999999851,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -823,7 +823,7 @@
         "deg": 20,
         "power": 1
       },
-      "elapsedMs": 106215.4280000003,
+      "elapsedMs": 2764.4459999999963,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -860,7 +860,7 @@
         "deg": 30,
         "power": 1
       },
-      "elapsedMs": 16278.088100000285,
+      "elapsedMs": 1955.0916000000143,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -897,7 +897,7 @@
         "deg": 17,
         "power": 1
       },
-      "elapsedMs": 10379.150100000203,
+      "elapsedMs": 3793.6708000000217,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -934,7 +934,7 @@
         "deg": 6,
         "power": 0.85
       },
-      "elapsedMs": 4440.303500000387,
+      "elapsedMs": 1272.1943000000028,
       "provenance": {
         "version": 2,
         "courseId": "slime-springs",
@@ -971,7 +971,7 @@
         "deg": 32.5,
         "power": 0.75
       },
-      "elapsedMs": 18178.55980000086,
+      "elapsedMs": 6335.732499999984,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1008,7 +1008,7 @@
         "deg": 10.5,
         "power": 0.9
       },
-      "elapsedMs": 10964.090800000355,
+      "elapsedMs": 3634.2490999999864,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1045,7 +1045,7 @@
         "deg": 64,
         "power": 0.7
       },
-      "elapsedMs": 39976.1389999995,
+      "elapsedMs": 24768.4657,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1082,7 +1082,7 @@
         "deg": 31.5,
         "power": 0.7
       },
-      "elapsedMs": 54992.689100000076,
+      "elapsedMs": 5381.158699999971,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1119,7 +1119,7 @@
         "deg": 57.5,
         "power": 1
       },
-      "elapsedMs": 22006.278599999845,
+      "elapsedMs": 12787.344899999967,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1153,7 +1153,7 @@
         "deg": 0,
         "power": 0.75
       },
-      "elapsedMs": 114175.98769999947,
+      "elapsedMs": 113654.21769999998,
       "provenance": {
         "version": 2,
         "courseId": "cyclone-ring",
@@ -1187,7 +1187,7 @@
         "deg": 15,
         "power": 0.9
       },
-      "elapsedMs": 67326.51850000024,
+      "elapsedMs": 122900.832,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1224,7 +1224,7 @@
         "deg": 0,
         "power": 0.8
       },
-      "elapsedMs": 29.75399999972433,
+      "elapsedMs": 22.35820000001695,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1258,7 +1258,7 @@
         "deg": 13.5,
         "power": 0.8
       },
-      "elapsedMs": 113372.69989999942,
+      "elapsedMs": 103128.03480000002,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1295,7 +1295,7 @@
         "deg": 50.5,
         "power": 0.75
       },
-      "elapsedMs": 10839.957999999635,
+      "elapsedMs": 6334.241399999941,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1332,7 +1332,7 @@
         "deg": 21,
         "power": 0.75
       },
-      "elapsedMs": 15933.997199999169,
+      "elapsedMs": 4755.79879999999,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
@@ -1369,7 +1369,7 @@
         "deg": 7,
         "power": 0.8
       },
-      "elapsedMs": 2575.7023999998346,
+      "elapsedMs": 15889.285999999964,
       "provenance": {
         "version": 2,
         "courseId": "grand-finale",
