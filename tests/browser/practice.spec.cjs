@@ -50,7 +50,10 @@ test('course practice: a real two-minute timeout scores par + penalty and the ma
   await until(() => ana.ready(), { label: 'ready' });
 
   // Fast-forward into the final 10 seconds to verify warning state without real-time waiting
-  await page.clock.fastForward(111_000);
+  // Skip to 9 seconds before the limit, counting the time already played: a slow CI browser can use up most of a fixed skip's margin.
+  const left = await page.evaluate(() => { const { room } = window.__ppApp, s = room.snapshot; return s.roundStartTime + s.roundLimitSeconds * 1000 - room.now(); });
+  expect(left, 'time left before the skip').toBeGreaterThan(9_000);
+  await page.clock.fastForward(Math.round(left - 9_000));
   await until(() => page.evaluate(() => window.__ppApp.store.getSnapshot().hud.warn), { timeout: 5_000, label: 'last ten seconds warning' });
 
   // Fast-forward past the 2:00 (120s) limit to trigger timeout
