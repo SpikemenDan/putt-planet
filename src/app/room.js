@@ -37,9 +37,10 @@ export const createIdentity = random => ({ peerId: 'pp-' + randomId(random), tok
  * @param {(options: object) => object} [options.createTransport] Legacy unit-test transport seam
  * @param {{peerId: string, token: string}} [options.identity] Guest identity to resume (a new one is made if missing or invalid)
  * @param {(map: number, putt: number, x: number, y: number) => (number|null)} [options.floorAt] Host course check for Bumper / Orbital Bumper placement (G1e): the floor height to stand on, or null
+ * @param {object[]} [options.courses] Development only: document courses a local room plays instead of the shipped ones (src/devtools/ride-route.js)
  * @param {number} [options.graceMs] How long a guest keeps trying to reconnect after its link drops
  */
-async function openLocalRoom({ multi, create = false, name, color = null, roomCode = '', rules = undefined, clock, random = Math.random, createTransport, identity = null, graceMs = RECONNECT_GRACE_PERIOD_MS, floorAt, soloHazards = false }) {
+async function openLocalRoom({ multi, create = false, name, color = null, roomCode = '', rules = undefined, clock, random = Math.random, createTransport, identity = null, graceMs = RECONNECT_GRACE_PERIOD_MS, floorAt, soloHazards = false, courses }) {
   const now = () => clock.now();
   if (multi && !createTransport) throw new Error('test transport required');
   const makePeer = createTransport;
@@ -94,7 +95,7 @@ async function openLocalRoom({ multi, create = false, name, color = null, roomCo
   let last = null, closed = false;
 
   if (transport.isHost) {
-    session = createRoomSession({ hostId: transport.peerId, hostName: name, hostColor: color ?? undefined, ...(rules ? { rules } : {}), clock: { now, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout }, random: Math.random });
+    session = createRoomSession({ hostId: transport.peerId, hostName: name, hostColor: color ?? undefined, ...(rules ? { rules } : {}), clock: { now, setTimeout: clock.setTimeout, clearTimeout: clock.clearTimeout }, random: Math.random, courses });
     unbind = bindRoomSession(transport, session, { clock, graceMs, heartbeatMs: HEARTBEAT_MS, linkTimeoutMs: LINK_TIMEOUT_MS, floorAt, soloHazards });
     stops.push(session.subscribe(s => {
       last = s;

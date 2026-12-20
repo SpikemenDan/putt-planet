@@ -140,6 +140,13 @@ with development chambers appended. Use `--courses` with the existing CLI
 commands to inspect, shoot and solve them. The normal catalog and voting pool
 are unchanged.
 
+## Rapier rides
+
+A course or putt may carry a `rides` list: physical loops and open half-pipes ridden on Rapier (#448). The record
+format and its rules are in `rides.js`; the settings and how to play and solve the chambers are in
+[docs/TUNING.md](../../docs/TUNING.md) ("Rapier rides"). `node tools/cli/export-ride-chambers.mjs` prints a course
+document with the chambers in `ride-chambers.js` appended, for `--courses`.
+
 ## Course-design lint
 
 `node tools/cli/main.mjs lint [map ...] [--routes <par-report.json>] [--json]` reports, per level, on the measurable principles in [the level audit](../../docs/reviews/LEVEL_AUDIT.md) ("Design principles"). With no map it reports every level. It reads course data and the recorded par evidence (default `tests/fixtures/world-maps/par-routes.json`) and runs no solver search. It is a report only: findings are marked `!!` and the command still exits 0. Exit 1 means invalid arguments. Whether it gates CI is decided after the pilot levels (#256).

@@ -5,11 +5,12 @@ import {
   createCourseDocument,
 } from "../src/courses/index.js";
 import { solveCourse, SOLVER_CONFIG } from "../tools/cli/solver.mjs";
+import { createParSolver } from "../tools/cli/par-solver.mjs";
 import {
   createDifficultyProvenance,
   hashSimulationSources,
 } from "../tools/cli/provenance.mjs";
-import { SimulationEngine } from "../src/simulation/index.js";
+import { loadRidesFor, SimulationEngine } from "../src/simulation/index.js";
 import { runShot } from "../tools/cli/commands.mjs";
 function findNominal(map, putt) {
   for (let deg = 0; deg < 360; deg += 0.5)
@@ -22,9 +23,27 @@ function findNominal(map, putt) {
 }
 const { definitions } = createCourseData(),
   document = createCourseDocument();
+await loadRidesFor(...definitions); // Rapier only when a map has rides (#448)
 const old = JSON.parse(
   fs.readFileSync(new URL("./fixtures/solver-baseline.json", import.meta.url)),
 );
+const output = new URL("./fixtures/cup-capture/solutions.json", import.meta.url);
+const previous = JSON.parse(fs.readFileSync(output)).results;
+/**
+ * Multi-stroke routes (map 0) come from the par solver, not from this one-stroke search. A recorded
+ * route is kept only if it still replays on the current simulation with a robust final stroke.
+ */
+function recordedRoute(map, putt) {
+  const route = previous.find((r) => r.map === map && r.putt === putt)?.route;
+  if (!route) return {};
+  const solver = createParSolver(definitions[map], putt);
+  const [x, y] = definitions[map].putts[putt].tee;
+  const strokes = route.map((s) => ({ from: { x, y }, angle: (s.deg * Math.PI) / 180, power: s.power }));
+  if (solver.verifyRoute(strokes)) return { route };
+  console.error(`${map}/${putt}: recorded route no longer works; find a new one with tools/cli/measure-par.mjs`);
+  process.exitCode = 1;
+  return {};
+}
 const results = [];
 for (const ref of old.results) {
   const engine = new SimulationEngine(definitions[ref.map], ref.putt);
@@ -54,9 +73,10 @@ for (const ref of old.results) {
     elapsedMs: performance.now() - start,
     // S2 probe: record its own grid config (v2 provenance also pins gravity and par-solver.mjs).
     provenance: createDifficultyProvenance(document.courses[ref.map], ref.putt, { configuration: SOLVER_CONFIG }),
+    ...recordedRoute(ref.map, ref.putt),
   });
   fs.writeFileSync(
-    new URL("./fixtures/cup-capture/solutions.json", import.meta.url),
+    output,
     JSON.stringify(
       {
         schemaVersion: 1,

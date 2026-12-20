@@ -39,6 +39,8 @@ export const UiCommands = Object.freeze({
   CONFIRM_HAZARD: 'confirm-hazard',
   /** Close a pending hazard chooser without spending the inventory slot. */
   CANCEL_HAZARD: 'cancel-hazard',
+  /** { type } — Try again to load the ride physics after it failed (#448). */
+  RETRY_RIDES: 'retry-rides',
 });
 
 /** Lobby game-mode choices, in legacy order and wording. */
@@ -61,6 +63,8 @@ export const MESSAGES = Object.freeze({
   inviteSolo: 'Join a room from the lobby to invite friends.',
   inviteCopied: 'Invite copied. Friends can join with this room code.',
   freeRoamHint: 'Free roam: WASD fly, Q/E down/up, Shift fast, drag to look',
+  ridesLoading: 'Loading the ride physics… You can shoot as soon as it is ready.',
+  ridesFailed: 'The ride physics could not load, so this putt cannot be played yet. Check your connection and try again. If it keeps failing, reload the page.',
   webglUnavailable: "This browser or device can't run the 3D course: WebGL is unavailable (hardware acceleration may be turned off, or WebGL blocked). Turn on hardware acceleration in your browser settings, or try another desktop browser.",
 });
 
