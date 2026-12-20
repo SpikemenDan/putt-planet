@@ -35,8 +35,8 @@ const input=createInputAdapter({canvas,camera:view.rig,display,aimSettings:{...T
   dispatch:c=>{if(c.type==='shot')shoot(c.angle,c.power);else if(c.type==='cycle-camera')view.rig.cycleView();},
 });
 function shoot(angle,power){if(!ready||player.moving||player.mode!=='play')return;maxZ=0;rideNote='';engine.launch('preview',angle,power);}
-const TEST_SHOTS=[[0,0.7,'soft'],[0,0.9,'firm'],[1,0.8,'measured'],[1,1,'full']];
-for(const [p,power,name] of TEST_SHOTS){const b=document.createElement('button');b.type='button';b.textContent=`${p?'Pipe':'Loop'} ${name} (${power*100}%)`;b.onclick=()=>{if(puttIndex!==p){$('putt').value=String(p);selectPutt(p);}else reset();shoot(0,power);};$('shots').append(b);}
+const TEST_SHOTS=[[0,0.7,'soft'],[0,0.9,'firm'],[1,0.8,'measured'],[1,1,'full'],[2,0.35,'soft'],[2,0.55,'measured'],[2,0.8,'hard']];
+for(const [p,power,name] of TEST_SHOTS){const b=document.createElement('button');b.type='button';b.textContent=`${['Loop','Pipe','Bank'][p]} ${name} (${Math.round(power*100)}%)`;b.onclick=()=>{if(puttIndex!==p){$('putt').value=String(p);selectPutt(p);}else reset();shoot(0,power);};$('shots').append(b);}
 $('putt').onchange=()=>selectPutt(Number($('putt').value));$('reset').onclick=reset;$('camera').onclick=()=>view.rig.cycleView();
 
 const rows=[];

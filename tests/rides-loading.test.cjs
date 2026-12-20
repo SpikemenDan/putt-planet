@@ -82,10 +82,11 @@ const cli = (...args) => tool('tools/cli/main.mjs', args);
   fs.writeFileSync(chambersFile, JSON.stringify(document));
   const map = String(document.courses.length - 1);
   const mechanicsFile = path.join(temp, 'mechanics report.json'); // the space also covers the Windows path handling
-  const [check, loopShot, pipeShot, loopSolve, plainShot, plainSolve, badMap, exported, mechanics, par] = await Promise.all([
+  const [check, loopShot, pipeShot, bankShot, loopSolve, plainShot, plainSolve, badMap, exported, mechanics, par] = await Promise.all([
     cli('check', '--courses', chambersFile),
     cli('shot', '--courses', chambersFile, map, '0', '0', '0.9'),
     cli('shot', '--courses', chambersFile, map, '1', '0', '0.8'),
+    cli('shot', '--courses', chambersFile, map, '2', '0', '0.55'),
     cli('solve', '--courses', chambersFile, map, '0'),
     cli('shot', '--courses', chambersFile, '0', '0', '0', '0.5'),
     cli('solve', '0', '0'),
@@ -95,7 +96,7 @@ const cli = (...args) => tool('tools/cli/main.mjs', args);
     tool('tools/cli/measure-par.mjs', ['--only', '0/0', '--jobs', '1', '--out', path.join(temp, 'par.json')]),
   ]);
   assert.equal(check.status, 0, check.stdout + check.stderr);
-  for (const shot of [loopShot, pipeShot]) {
+  for (const shot of [loopShot, pipeShot, bankShot]) {
     assert.equal(shot.status, 0, shot.stdout + shot.stderr);
     assert.match(shot.stdout, /SUNK/);
     assert.equal(shot.rapier, true, 'the probe sees Rapier when a ride needs it');
