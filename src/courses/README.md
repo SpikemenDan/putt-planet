@@ -142,7 +142,7 @@ are unchanged.
 
 ## Rapier rides
 
-A course or putt may carry a `rides` list: physical loops and open half-pipes ridden on Rapier (#448). The record
+A course or putt may carry a `rides` list: physical loops, open half-pipes and banked curves ridden on Rapier (#448). The record
 format and its rules are in `rides.js`; the settings and how to play and solve the chambers are in
 [docs/TUNING.md](../../docs/TUNING.md) ("Rapier rides"). `node tools/cli/export-ride-chambers.mjs` prints a course
 document with the chambers in `ride-chambers.js` appended, for `--courses`.

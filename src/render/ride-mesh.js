@@ -1,12 +1,12 @@
 /**
- * How a Rapier ride (loop or half-pipe) is drawn. The ball rides on `rideGeometry` (src/simulation/rides.js); everything here is
+ * How a Rapier ride (loop, half-pipe or banked curve) is drawn. The ball rides on `rideGeometry` (src/simulation/rides.js); everything here is
  * built from those same points, so the drawn bed stays on the surface the ball touches. Presentation only.
  *
  * A ride is a thick inked shell, a lighter liner inside it, arrows along the bed, rounded rims along both lips and a collar at
  * each end. Owner, 2026-12-19: the first version, one thin sheet with no outline, looked ugly.
  */
 
-import { rideGeometry } from '../simulation/rides.js';
+import { rideGeometry, rideWallAngle } from '../simulation/rides.js';
 
 /** World units. The liner and arrows sit just above the shell so they never fight it for depth. */
 export const RIDE_LOOK = Object.freeze({ shell: 3, liner: 0.35, arrowLift: 0.7, rimRadius: 2.4, collarRadius: 3.2, arrowEvery: 34, arrowLength: 11, arrowBand: 5, arrowHalfAngle: 0.5 });
@@ -69,7 +69,7 @@ function sheet(list, angles, width, lift, flip, points, indices) {
  */
 export function buildRideMesh({ THREE, ride, at, material, ink }) {
   const list = frames(THREE, ride, at), width = ride.width, base = ride.color ?? DEFAULT_COLOR;
-  const wall = ((ride.wallAngle ?? (ride.kind === 'loop' ? 110 : 90)) * Math.PI) / 180;
+  const wall = (rideWallAngle(ride) * Math.PI) / 180;
   const angles = Array.from({ length: 21 }, (_, j) => -wall + (2 * wall * j) / 20), n = angles.length;
   const lighter = t => new THREE.Color(base).lerp(new THREE.Color(0xffffff), t).getHex();
   // Which way the quads face depends on the scene's handedness; aim the liner into the trough.

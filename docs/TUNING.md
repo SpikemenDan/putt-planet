@@ -217,9 +217,11 @@ regenerate the affected solver evidence (this is a retune, not an extraction).
 
 The owner chose "today's roll" with the hybrid zone handoff in the local ride-chamber preview (`tests/fixtures/rides/preview.html`) on 2026-12-03. Inside a ride's box a per-player Rapier world moves the ball; golf rules run everywhere else. The defaults copy turf roll so speed carries across the handoff. The "more physical" preset (friction 0.8, restitution 0.3, rolling drag 3, linear damping 0.05, angular damping 0.02) was rejected: it looked the same on most shots and threw the 80% half-pipe shot out of the ride. Preview slider changes are temporary overrides.
 
+A banked curve (`kind: 'bank'`) turns `turn` degrees (default 90, negative is right) at `radius`. Its trough is an arc of `width` radius that always touches the ground; over `lead` units that arc shifts `bank` degrees (default 30) towards the outside of the bend, raising the outer side and lowering the inner edge. A soft shot stops on the bend, a hard one climbs over the outer edge. It uses the ride settings below unchanged.
+
 Rapier loads only for a course with rides (`loadRidesFor` in `src/simulation/rides.js`): the game starts loading it in the countdown, and the CLI and solver load it before stepping the chosen map. If it is slow or fails in the game, the ball waits at the tee, a notice says why and, after a failure, offers "Try again"; the hole timer keeps running, so a room never gets stuck. Courses without rides never request it.
 
-To play the chambers in the real game, run the dev server and open `?rides`: they replace the first map in Evergreen Vale (loop and half-pipe alternating over six putts), in solo rooms only. To run them in the tools, write a course file with `node tools/cli/export-ride-chambers.mjs` and pass it with `--courses`; the chambers are the last map.
+To play the chambers in the real game, run the dev server and open `?rides`: they replace the first map in Evergreen Vale (loop, half-pipe and banked curve, twice over six putts), in solo rooms only. To run them in the tools, write a course file with `node tools/cli/export-ride-chambers.mjs` and pass it with `--courses`; the chambers are the last map.
 
 | Setting | Default | Range | Units | Effect |
 | --- | --- | --- | --- | --- |

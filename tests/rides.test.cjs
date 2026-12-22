@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 
-// Rapier rides (#448 Phase 0 spike): a physical loop and an open half-pipe.
+// Rapier rides (#448): a physical loop, an open half-pipe and a banked curve.
 (async () => {
   const { validateCourseRides, validateCourseGeometry } = await import('../src/courses/index.js');
   const { createRideChamberCourse } = await import('../src/courses/ride-chambers.js');
@@ -15,17 +15,22 @@ const assert = require('node:assert/strict');
   const course = createRideChamberCourse();
   const loop = course.putts[0].rides[0];
   const pipe = course.putts[1].rides[0];
+  const bank = course.putts[2].rides[0];
 
   // 1. Schema
   assert.deepEqual(validateCourseRides(undefined), []);
-  assert.deepEqual(validateCourseRides([loop, pipe]), []);
+  assert.deepEqual(validateCourseRides([loop, pipe, bank]), []);
   assert.ok(validateCourseRides([{ ...loop, kind: 'corkscrew' }]).length, 'unknown kind rejected');
   assert.ok(validateCourseRides([{ ...loop, id: 'Bad Id' }]).length, 'bad id rejected');
   assert.ok(validateCourseRides([{ ...loop, at: [0, 0] }]).length, '2D position rejected');
   assert.ok(validateCourseRides([{ ...loop, radius: 5 }]).length, 'tiny radius rejected');
   assert.ok(validateCourseRides([{ ...loop, offset: 10 }]).length, 'a loop exit that overlaps its entry is rejected');
+  for (const [change, why] of [[{ turn: 10 }, 'a turn too slight to be a bend'], [{ turn: 270 }, 'a turn past a U-turn'], [{ bank: 75 }, 'too steep a bank'], [{ bank: 45 }, 'a bank past the wall angle, which would lift the bed off the ground'], [{ width: 60, radius: 60 }, 'a trough as wide as its bend']]) {
+    assert.ok(validateCourseRides([{ ...bank, ...change }]).length, why + ' is rejected');
+  }
+  assert.deepEqual(validateCourseRides([{ ...bank, turn: -90 }]), [], 'a right-hand bend is allowed');
   assert.ok(validateCourseRides([loop, loop]).length, 'duplicate ids rejected');
-  for (const index of [0, 1]) {
+  for (const index of [0, 1, 2]) {
     const check = validateCourseGeometry(resolvePuttCourse(course, index));
     assert.ok(check.valid, `chamber putt ${index + 1} geometry is valid: ${check.errors.join('; ')}`);
   }
@@ -36,6 +41,19 @@ const assert = require('node:assert/strict');
   assert.ok(g.indices.every(i => i < g.positions.length / 3), 'indices stay inside the vertex list');
   assert.ok(g.bounds.maxZ >= 2 * loop.radius - 1, 'the loop reaches its full height');
   assert.equal(rides.rideGeometry(loop), g, 'geometry is cached per ride record');
+  {
+    // Banked curve: 15 points across each frame, from the inside of a left bend to the outside. Mid-bend, heading up and to the right.
+    const { positions, bounds } = rides.rideGeometry(bank), rows = positions.length / 45;
+    const at = (row, j) => [...positions.slice((row * 15 + j) * 3, (row * 15 + j) * 3 + 3)];
+    const middle = (rows - 1) / 2, [inside, outside] = [at(middle, 0), at(middle, 14)];
+    const fromCentre = p => Math.hypot(p[0] - 230, p[1] - 290); // the bend turns about (230, 290)
+    assert.ok(fromCentre(outside) > 120 && fromCentre(inside) < 120, 'the trough straddles the bend');
+    assert.ok(outside[2] > 35 && inside[2] < 2, `the outside is raised and the inside is nearly level (${outside[2].toFixed(1)}, ${inside[2].toFixed(1)})`);
+    for (const row of [0, rows - 1]) assert.ok(Math.abs(at(row, 0)[2] - at(row, 14)[2]) < 1e-3 && Math.abs(at(row, 7)[2]) < 1e-3, 'both ends are level, with the bed on the ground');
+    assert.ok(bounds.minZ > -1e-3, 'no part of the track is below the ground');
+    const right = rides.rideGeometry({ ...bank, turn: -90 }).bounds;
+    assert.ok(Math.abs(right.minX - bounds.minX) < 1e-3 && Math.abs((right.minY - 170) + (bounds.maxY - 170)) < 1e-3 && Math.abs(right.maxZ - bounds.maxZ) < 1e-3, 'a right-hand bend mirrors the left-hand one');
+  }
 
   // 3. Stepping a ride before Rapier is loaded fails loudly instead of silently ignoring the track
   assert.equal(rides.ridesReady(), false);
@@ -83,12 +101,27 @@ const assert = require('node:assert/strict');
   assert.notEqual(hard.mode, 'sunk');
   assert.ok(hard.events.some(e => e.type === SimulationEventTypes.BOUNCE || e.type === 'bounce') || hard.y > 380, 'full-power shot leaves the trough over the outer wall');
 
+  // 5b. Banked curve: soft stops on the bend, measured is carried round to the cup, hard goes over the outer edge
+  const slow = shoot(2, 0, 0.35);
+  assert.equal(slow.mode, 'play');
+  assert.deepEqual(rideEvents(slow), ['enter'], 'soft shot never leaves the curve');
+  assert.ok(slow.y < 290, `soft shot stops before the end of the bend (y ${slow.y.toFixed(0)})`);
+  const carried = shoot(2, 0, 0.55);
+  assert.equal(carried.mode, 'sunk', 'measured shot is carried round and sinks');
+  assert.deepEqual(rideEvents(carried), ['enter', 'exit']);
+  assert.ok(carried.maxZ > 8 && carried.maxZ < 39, `measured shot climbs the bank but stays inside it (max z ${carried.maxZ.toFixed(1)})`);
+  const over = shoot(2, 0, 0.8);
+  assert.equal(over.mode, 'play');
+  assert.ok(over.maxZ > rides.rideGeometry(bank).bounds.maxZ && over.x > rides.rideGeometry(bank).bounds.maxX, 'hard shot goes over the outer edge and lands beyond it');
+  const carriedAgain = shoot(2, 0, 0.55);
+  assert.deepEqual([carriedAgain.x, carriedAgain.y, carriedAgain.z, carriedAgain.events.length], [carried.x, carried.y, carried.z, carried.events.length]);
+
   // 6. Determinism within one runtime: the same shot gives the same result bit for bit
   const again = shoot(0, 0, 0.9);
   assert.deepEqual([again.x, again.y, again.z, again.events.length], [firm.x, firm.y, firm.z, firm.events.length]);
 
-  // 7. Par solver finds a robust par-2 route on both chambers
-  for (const index of [0, 1]) {
+  // 7. Par solver finds a robust par-2 route on every chamber
+  for (const index of [0, 1, 2]) {
     const solved = solvePar(resolvePuttCourse(course, index), { maxStrokes: 2 });
     assert.ok(solved?.strokes <= 2, `ride chamber putt ${index + 1} solved within par 2 (status ${solved?.status}, ${solved?.strokes} strokes)`);
   }
@@ -99,7 +132,7 @@ const assert = require('node:assert/strict');
   const ctx = new Proxy({}, { get: (_, key) => key === 'measureText' ? () => ({ width: 10 }) : key === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => {}, set: () => true });
   dom.window.HTMLCanvasElement.prototype.getContext = () => ctx;
   const library = createMaterialLibrary({ THREE, createCanvas: () => canvas, random: () => 0.5, style: 'toon' });
-  for (const index of [0, 1]) {
+  for (const index of [0, 1, 2]) {
     const scene = buildCourseScene({ library, course, puttIndex: index });
     let found = null;
     scene.group.traverse(obj => { if (obj.isMesh && obj.userData?.ride) found = obj.userData.ride; });
@@ -125,5 +158,5 @@ const assert = require('node:assert/strict');
   }
   library.dispose();
 
-  console.log('rides: loop and half-pipe chambers ride on Rapier, hand back to golf rules and solve within par');
+  console.log('rides: loop, half-pipe and banked-curve chambers ride on Rapier, hand back to golf rules and solve within par');
 })().catch(error => { console.error(error); process.exitCode = 1; });

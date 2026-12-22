@@ -2,8 +2,8 @@
  * Development only (?rides, src/app/main.js): the Rapier ride chambers (#448) played in the real game.
  *
  * The chambers take the place of the first map (index 0) for this page, so they go through the real solo flow:
- * level select, countdown, putt, scoring and results. A playable map has six putts, so the loop and the half-pipe
- * alternate three times. Shipped courses are not changed, and the app refuses party
+ * level select, countdown, putt, scoring and results. A playable map has six putts, so the loop, the half-pipe
+ * and the banked curve come round twice. Shipped courses are not changed, and the app refuses party
  * rooms while this is on (every player must have the same courses).
  */
 import { createCourseData, createCourseDocument, validateCourseDocument } from '../courses/index.js';

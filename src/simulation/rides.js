@@ -1,8 +1,8 @@
 /**
  * Rapier rides (spike for #448, Phase 0).
  *
- * A ride is a physical 3D track piece: a loop or an open half-pipe. While the
- * ball is inside a ride's box, Rapier moves it against the track's triangle
+ * A ride is a physical 3D track piece: a loop, an open half-pipe or a
+ * banked curve. While the ball is inside a ride's box, Rapier moves it against the track's triangle
  * mesh, so the ball can fail a loop, roll back or fly out over a lip. When the
  * ball leaves the box or stops, the custom golf simulation takes over again.
  * Courses without `rides` never touch Rapier and behave exactly as before.
@@ -63,6 +63,10 @@ export async function loadRidesFor(...courses) {
 /** True once `initRides()` has finished. */
 export const ridesReady = () => RAPIER !== null;
 
+/** Half-angle of a ride's trough in degrees, and how far a banked curve leans (defaults shared with validation and the renderer). */
+export const rideWallAngle = ride => ride.wallAngle ?? ({ loop: 110, bank: 40 }[ride.kind] ?? 90);
+export const rideBank = ride => ride.kind === 'bank' ? ride.bank ?? 30 : 0;
+
 const smooth = t => { const c = Math.max(0, Math.min(1, t)); return c * c * (3 - 2 * c); };
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -71,7 +75,8 @@ const norm = a => { const l = Math.hypot(...a) || 1; return [a[0] / l, a[1] / l,
 
 /**
  * The ride's centre line as local samples: f (forward), lat (left), u (up),
- * plus the inward surface normal in the same local frame (nf, nu).
+ * plus the inward surface normal in the same local frame (nf, nu). A banked curve adds
+ * `bank` (radians): how far the trough's arc is shifted towards the outside of the bend.
  */
 function ridePath(ride) {
   const out = [];
@@ -87,6 +92,22 @@ function ridePath(ride) {
       out.push({ f: R * Math.sin(th), lat: offset * smooth(i / steps), u: R * (1 - Math.cos(th)), nf: -Math.sin(th), nu: Math.cos(th) });
     }
     for (let i = 1; i <= leadSteps; i++) out.push({ f: (lead * i) / leadSteps, lat: offset, u: 0, nf: 0, nu: 1 });
+  } else if (ride.kind === 'bank') {
+    // Banked curve: lean over on the way in, hold the bank round the bend, level out on the way out.
+    const R = ride.radius;
+    const turn = ((ride.turn ?? 90) * Math.PI) / 180;
+    const side = Math.sign(turn), sweep = Math.abs(turn);
+    const bank = side * (rideBank(ride) * Math.PI) / 180;
+    for (let i = 0; i < leadSteps; i++) out.push({ f: -lead + (lead * i) / leadSteps, lat: 0, u: 0, nf: 0, nu: 1, bank: bank * smooth(i / leadSteps) });
+    const steps = Math.max(12, Math.ceil((sweep * 48) / Math.PI));
+    for (let i = 0; i <= steps; i++) {
+      const a = (sweep * i) / steps;
+      out.push({ f: R * Math.sin(a), lat: side * R * (1 - Math.cos(a)), u: 0, nf: 0, nu: 1, bank });
+    }
+    for (let i = 1; i <= leadSteps; i++) {
+      const d = (lead * i) / leadSteps;
+      out.push({ f: R * Math.sin(sweep) + d * Math.cos(sweep), lat: side * (R * (1 - Math.cos(sweep)) + d * Math.sin(sweep)), u: 0, nf: 0, nu: 1, bank: bank * smooth(1 - i / leadSteps) });
+    }
   } else {
     // Half-pipe U-turn: climb `rise` on the way in, turn left around a bend of `radius`, come back down.
     const R = ride.radius;
@@ -121,7 +142,7 @@ export function rideGeometry(ride) {
   const path = ridePath(ride);
   const centres = path.map(p => world(p.f, p.lat, p.u));
   const w = ride.width;
-  const wall = ((ride.wallAngle ?? (ride.kind === 'loop' ? 110 : 90)) * Math.PI) / 180;
+  const wall = (rideWallAngle(ride) * Math.PI) / 180;
   const ring = 14;
   const positions = [];
   const indices = [];
@@ -134,7 +155,7 @@ export function rideGeometry(ride) {
     const N = norm([n0[0] - along * T[0], n0[1] - along * T[1], n0[2] - along * T[2]]);
     const B = norm(cross(T, N));
     for (let j = 0; j <= ring; j++) {
-      const phi = -wall + (2 * wall * j) / ring;
+      const phi = -wall + (2 * wall * j) / ring + (path[i].bank ?? 0);
       const s = w * Math.sin(phi);
       const r = w * (1 - Math.cos(phi));
       const c = centres[i];
